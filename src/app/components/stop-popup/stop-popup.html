@@ -1,0 +1,34 @@
+<div class="card shadow">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start">
+      <h5 class="card-title mb-1">{{ stop.name }}</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="closed.emit()"></button>
+    </div>
+
+    @if (stop.type) {
+      <span class="badge text-bg-primary mb-2">{{ stop.type }}</span>
+    }
+
+    <ul class="list-unstyled small mb-0">
+      @if (stop.code) {
+        <li><strong>Code:</strong> {{ stop.code }}</li>
+      }
+      @if (stop.platform) {
+        <li><strong>Platform:</strong> {{ stop.platform }}</li>
+      }
+      @if (stop.desc && stop.desc !== stop.name) {
+        <li><strong>Description:</strong> {{ stop.desc }}</li>
+      }
+    </ul>
+
+    <button
+      type="button"
+      class="btn btn-sm mt-2"
+      [class.btn-warning]="isFavorite"
+      [class.btn-outline-warning]="!isFavorite"
+      (click)="favoriteToggled.emit()"
+    >
+      {{ isFavorite ? '★ Remove from favorites' : '☆ Add to favorites' }}
+    </button>
+  </div>
+</div>

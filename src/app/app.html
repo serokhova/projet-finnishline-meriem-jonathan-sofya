@@ -1,0 +1,16 @@
+<div class="map-wrapper">
+  <div id="map"></div>
+
+  @if (mapService.selectedStop(); as stop) {
+    <app-stop-popup
+      [stop]="stop"
+      [isFavorite]="favorites.isFavorite(stop.gtfsId)"
+      (favoriteToggled)="favorites.toggle(stop)"
+      (closed)="mapService.clearSelectedStop()"
+    />
+  }
+
+  <app-favorites-panel [stops]="favorites.stops()" (removed)="favorites.remove($event)" />
+</div>
+
+<router-outlet />

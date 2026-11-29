@@ -38,7 +38,8 @@
               "src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
-              "leaflet"
+              "leaflet",
+              "leaflet.vectorgrid"
             ]
           },
           "configurations": {
