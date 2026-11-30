@@ -33,6 +33,7 @@
             <a
               class="list-group-item list-group-item-action d-flex align-items-center gap-2"
               [routerLink]="['/stops', stop.gtfsId]"
+              (click)="showOnMap(stop)"
             >
               <app-mode-badge [mode]="stop.type" />
               <span class="flex-grow-1">
