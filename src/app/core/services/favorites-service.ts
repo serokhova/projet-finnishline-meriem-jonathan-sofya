@@ -3,7 +3,7 @@ import { Stop } from '../models/stop';
 
 // Arrêts favoris de la session (en mémoire, perdus au rechargement de la page)
 @Service()
-export class Favorites {
+export class FavoritesService {
     private readonly _stops = signal<Stop[]>([]);
     readonly stops = this._stops.asReadonly();
 

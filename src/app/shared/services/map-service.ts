@@ -1,24 +1,18 @@
-import { Service, signal } from '@angular/core';
+import { OnDestroy, Service, signal } from '@angular/core';
 import L from '../utils/leaflet-vectorgrid';
 import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
+import { modeColor } from '../constants/transport-modes';
 
-// Couleurs officielles HSL par mode de transport
-const STOP_COLORS: Record<string, string> = {
-    BUS: '#007AC9',
-    TRAM: '#00985F',
-    RAIL: '#8C4799',
-    SUBWAY: '#FF6319',
-    FERRY: '#00B9E4',
-};
-
-@Service()
-export class Map {
+// Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
+// La carte Leaflet est détruite avec ce composant.
+@Service({ autoProvided: false })
+export class MapService implements OnDestroy {
     private apiMapUrl = 'https://cdn.digitransit.fi/map/v3/hsl-map-en';
     private apiStopsUrl = 'https://cdn.digitransit.fi/map/v3/hsl/en/stops,stations';
     private map?: L.Map;
 
-    // Arrêt sélectionné sur la carte 
+    // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
 
@@ -48,6 +42,11 @@ export class Map {
         return this.map;
     }
 
+    ngOnDestroy(): void {
+        this.map?.remove();
+        this.map = undefined;
+    }
+
     // Couche vectorielle des arrêts (stops) et gares (stations) de Digitransit
     private displayStops(): void {
         if (!this.map) return;
@@ -55,7 +54,7 @@ export class Map {
         const stopStyle = (properties: { type?: string }): L.CircleMarkerOptions => ({
             radius: 4,
             weight: 2,
-            color: STOP_COLORS[properties.type ?? ''] ?? '#666',
+            color: modeColor(properties.type),
             fill: true,
             fillColor: '#fff',
             fillOpacity: 1,
