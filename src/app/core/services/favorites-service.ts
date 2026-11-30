@@ -6,8 +6,7 @@ import { Stop } from '../models/stop';
 
 const STORAGE_PREFIX = 'finnish-line.favorites.';
 
-// Liste de favoris d'un type donné, conservée dans le sessionStorage :
-// elle survit aux rechargements de la page mais disparaît à la fermeture de l'onglet (pas de compte utilisateur).
+// Liste de favoris d'un type donné, conservée dans le sessionStorage 
 class FavoriteList<T> {
   private readonly _items: WritableSignal<T[]>;
   readonly items: Signal<T[]>;

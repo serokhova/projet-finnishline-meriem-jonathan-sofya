@@ -1,5 +1,3 @@
-// Posée au-dessus de l'arrêt survolé (left / top = position de l'arrêt, fixées par la carte).
-// pointer-events: none : la carte ne capte pas la souris, le survol de la carte reste continu.
 :host {
   position: absolute;
   z-index: 1000;

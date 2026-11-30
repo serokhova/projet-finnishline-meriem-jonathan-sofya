@@ -1,4 +1,3 @@
-// Une ligne de passage = un bouton (clic : parcours sur la carte)
 .departure-row {
   display: flex;
   align-items: center;
@@ -19,7 +18,6 @@
   }
 }
 
-// Pictogramme du mode en carré arrondi, comme sur les panneaux d'arrêt
 .row-icon {
   flex-shrink: 0;
   justify-content: center;
@@ -28,7 +26,6 @@
   border-radius: 0.6rem;
 }
 
-// Pictogramme public/schedule.svg utilisé comme masque : il prend la couleur du lien (currentColor)
 .schedule-icon {
   display: inline-block;
   flex-shrink: 0;

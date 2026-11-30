@@ -52,7 +52,7 @@
     @if (state().itineraries.length === 0) {
       <p class="text-body-secondary small">No journey found. Try places further apart or a different destination.</p>
     } @else {
-      <!-- Options de trajet : un clic affiche le détail et le tracé sur la carte -->
+      <!-- Options de trajet -->
       <div class="list-group mb-3">
         @for (itinerary of state().itineraries; track $index; let i = $index) {
           <button

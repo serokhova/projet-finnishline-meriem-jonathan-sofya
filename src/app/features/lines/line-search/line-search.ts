@@ -26,7 +26,6 @@ export class LineSearch {
 
   protected readonly query = new FormControl('', { nonNullable: true });
 
-  // Même principe que la recherche d'arrêts ; un seul caractère suffit (lignes « 1 », « 7 »…)
   protected readonly state = toSignal(
     this.query.valueChanges.pipe(
       map((value) => value.trim()),

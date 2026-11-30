@@ -15,7 +15,6 @@ import { HelsinkiTimePipe } from '../../shared/pipes/helsinki-time-pipe';
 const REFRESH_MS = 30_000;
 // Nombre de prochains départs affichés par arrêt favori
 const DEPARTURES_PER_STOP = 3;
-// Au-delà, les perturbations sont résumées par un lien vers la page des alertes
 const MAX_ALERTS_SHOWN = 2;
 
 interface DeparturesState {
@@ -50,7 +49,7 @@ export class Favorites {
     { initialValue: { ...NO_DEPARTURES, status: 'loading' } as DeparturesState }
   );
 
-  // Perturbations chargées une fois ; une erreur n'empêche pas d'afficher les favoris
+  // Perturbations chargées une fois
   private readonly alerts = toSignal(this.alertsService.getAlerts().pipe(catchError(() => of<TrafficAlert[]>([]))), {
     initialValue: [],
   });
@@ -81,8 +80,6 @@ export class Favorites {
   }
 }
 
-// Index « identifiant de ligne ou d'arrêt → perturbations qui le concernent ».
-// HSL publie souvent le même texte pour chaque nuit de travaux : un seul exemplaire par texte suffit ici.
 function groupAlerts(alerts: TrafficAlert[], targets: (alert: TrafficAlert) => { gtfsId: string }[]) {
   const grouped = new Map<string, TrafficAlert[]>();
   for (const alert of alerts) {

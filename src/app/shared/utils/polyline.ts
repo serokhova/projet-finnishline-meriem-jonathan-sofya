@@ -1,7 +1,6 @@
 import { LatLon } from '../../core/models/lat-lon';
 
-// Décode une polyligne encodée (format Google, précision 1e-5) renvoyée par Digitransit dans legGeometry.points.
-// Chaque coordonnée est l'écart avec la précédente, découpé en blocs de 5 bits (caractères ASCII décalés de 63).
+// Décode une polyligne encodée renvoyée par Digitransit
 export function decodePolyline(encoded: string): LatLon[] {
   const points: LatLon[] = [];
   let index = 0;
@@ -24,7 +23,6 @@ export function decodePolyline(encoded: string): LatLon[] {
       result |= (byte & 0x1f) << shift;
       shift += 5;
     } while (byte >= 0x20);
-    // Le bit de poids faible porte le signe
     return result & 1 ? ~(result >> 1) : result >> 1;
   }
 }

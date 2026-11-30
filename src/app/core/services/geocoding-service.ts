@@ -5,7 +5,7 @@ import { LatLon } from '../models/lat-lon';
 import { Place, PlaceKind } from '../models/place';
 import { HSL_AREA } from '../../shared/constants/hsl-area';
 
-// API REST de géocodage Digitransit (Pelias) ; la clé est ajoutée par digitransitKeyInterceptor
+// API REST de géocodage Digitransit
 const AUTOCOMPLETE_URL = 'https://api.digitransit.fi/geocoding/v1/autocomplete';
 const MAX_RESULTS = 8;
 // Arrêts et gares proposés en tête de liste, avant les adresses et lieux
@@ -19,7 +19,7 @@ const HSL_AREA_PARAMS = {
   'boundary.rect.max_lon': HSL_AREA.maxLon,
 };
 
-// Deux recherches séparées : mélangés, les arrêts HSL sont noyés parmi les commerces (« kamp » → « kampaamo »)
+// Deux recherches séparées : mélangés, les arrêts HSL sont noyés parmi les commerces
 const STOPS_SEARCH = { sources: 'gtfsHSL', layers: 'station,stop' };
 const PLACES_SEARCH = { sources: 'osm,oa,nlsfi', layers: 'venue,address,street,neighbourhood,localadmin' };
 
@@ -31,12 +31,9 @@ interface FeatureDto {
 @Service()
 export class GeocodingService {
   private readonly http = inject(HttpClient);
-
-  // `focus` : les lieux proches de ce point remontent en premier
   autocomplete(text: string, focus?: LatLon): Observable<Place[]> {
     return forkJoin([this.search(text, STOPS_SEARCH, focus), this.search(text, PLACES_SEARCH, focus)]).pipe(
       map(([stops, places]) => {
-        // Les quais d'un même arrêt ont le même nom : un seul suffit pour choisir un point de départ
         const uniqueStops = [...new Map(stops.map((stop) => [stop.label, stop])).values()].slice(0, MAX_STOPS);
         return [...uniqueStops, ...places].slice(0, MAX_RESULTS);
       })
@@ -60,7 +57,6 @@ export class GeocodingService {
 
 function toPlace({ geometry, properties }: FeatureDto): Place {
   const [lon, lat] = geometry.coordinates;
-  // label = « Kamppi, Salomonkatu 8, Helsinki » : le nom, puis le reste en précision
   const comma = properties.label.indexOf(', ');
   const detail = properties.label.startsWith(properties.name) && comma > 0 ? properties.label.slice(comma + 2) : undefined;
   return { lat, lon, label: properties.name, detail, kind: toKind(properties.layer) };

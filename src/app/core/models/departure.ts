@@ -1,4 +1,3 @@
-// Prochain passage d'un véhicule à un arrêt (horaires en secondes Unix)
 export interface Departure {
   tripId: string;
   line: string;

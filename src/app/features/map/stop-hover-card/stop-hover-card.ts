@@ -6,7 +6,6 @@ import { Stop } from '../../../core/models/stop';
 import { StopsService } from '../../../core/services/stops-service';
 import { modeColor, modeIcon, modeLabel } from '../../../shared/constants/transport-modes';
 
-// Au-delà, les numéros de ligne sont résumés par « +N » (les grandes gares en ont plusieurs dizaines)
 const MAX_LINES_SHOWN = 12;
 
 interface ModeGroup {
@@ -27,7 +26,6 @@ export class StopHoverCard {
   private readonly stopsService = inject(StopsService);
 
   readonly stop = input.required<Stop>();
-  // Arrêts au même emplacement : leurs lignes sont ajoutées (ex. bus + trams au même poteau)
   readonly colocated = input<Stop[]>([]);
 
   private readonly stopIds = computed(() => [this.stop(), ...this.colocated()].map((stop) => stop.gtfsId));
@@ -68,7 +66,7 @@ export class StopHoverCard {
   protected readonly hiddenCount = computed(() => Math.max(0, (this.lines()?.length ?? 0) - MAX_LINES_SHOWN));
 }
 
-// Une ligne qui dessert deux arrêts du même emplacement n'apparaît qu'une fois
+// Une ligne qui dessert deux arrêts du même emplacement n'apparaît qu'1 fois
 function dedupeLines(lines: LineSummary[]): LineSummary[] {
   return [...new Map(lines.map((line) => [line.gtfsId, line])).values()];
 }

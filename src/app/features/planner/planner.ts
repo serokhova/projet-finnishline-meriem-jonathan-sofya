@@ -15,9 +15,7 @@ import { HelsinkiTimePipe } from '../../shared/pipes/helsinki-time-pipe';
 import { MapService } from '../../shared/services/map-service';
 import { formatHelsinkiTime } from '../../shared/utils/helsinki-time';
 
-// Au-delà, l'heure de départ est affichée plutôt qu'un compte à rebours (comme le pipe departureTime)
 const COUNTDOWN_LIMIT_MIN = 15;
-// En dessous d'une minute, le retard n'est pas signalé (comme sur le tableau des départs)
 const DELAY_THRESHOLD_S = 60;
 
 interface PlanState {
@@ -39,7 +37,6 @@ export class Planner {
   private readonly plannerService = inject(PlannerService);
   protected readonly favorites = inject(FavoritesService);
 
-  // Paramètre ?trip= : trajet favori à relancer (depuis la page des favoris)
   readonly trip = input<string>();
 
   protected readonly delayThreshold = DELAY_THRESHOLD_S;
@@ -57,7 +54,7 @@ export class Planner {
   // « Search again » : relance la recherche avec l'heure actuelle
   private readonly refresh$ = new Subject<void>();
 
-  // Nouvelle recherche dès que départ et arrivée sont choisis ; switchMap annule la recherche précédente
+  // Nouvelle recherche dès que départ et arrivée sont choisis
   protected readonly state = toSignal(
     combineLatest([toObservable(this.origin), toObservable(this.destination), this.refresh$.pipe(startWith(undefined))]).pipe(
       switchMap(([origin, destination]) => (origin && destination ? this.search(origin, destination) : of(IDLE)))
@@ -65,7 +62,7 @@ export class Planner {
     { initialValue: IDLE }
   );
 
-  // Option affichée en détail et sur la carte ; revient à la première à chaque nouvelle recherche
+  // Option affichée en détail et sur la carte 
   protected readonly selectedIndex = linkedSignal<number>(() => (this.state().itineraries.length ? 0 : -1));
   protected readonly selected = computed(() => this.state().itineraries[this.selectedIndex()]);
 
@@ -112,12 +109,10 @@ export class Planner {
     this.refresh$.next();
   }
 
-  // Première étape à bord d'un véhicule : c'est elle qui fixe l'heure à laquelle il faut être à l'arrêt
   protected firstRide(itinerary: Itinerary): Leg | undefined {
     return itinerary.legs.find((leg) => leg.mode !== 'WALK');
   }
 
-  // « now », « in 4 min » ou « at 13:07 », par rapport à l'heure de la recherche
   protected boardingTime(ride: Leg): string {
     const minutes = Math.floor((ride.start - this.state().searchedAt) / 60_000);
     if (minutes <= 0) return 'now';
@@ -133,7 +128,6 @@ export class Planner {
     );
   }
 
-  // « My position » enregistrée dans un favori : on reprend la position actuelle si elle est connue
   private withCurrentPosition(place: Place): Place {
     return place.kind === 'position' ? (this.currentPosition() ?? place) : place;
   }

@@ -1,4 +1,3 @@
-// Le pictogramme du logo est bleu foncé sur fond transparent : pastille blanche pour rester lisible sur la barre bleue
 .brand-logo {
   width: 36px;
   height: 36px;
@@ -7,7 +6,6 @@
   background-color: #fff;
 }
 
-// Liens plus contrastés que le blanc à 55 % de Bootstrap, trop pâle sur le bleu HSL
 .navbar {
   --bs-navbar-color: rgba(255, 255, 255, 0.85);
   --bs-navbar-hover-color: #fff;

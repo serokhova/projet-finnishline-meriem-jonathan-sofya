@@ -19,11 +19,6 @@ function stopsUnderPointer(tile: any, point: L.Point): { top: any; colocated: un
   return { top, colocated };
 }
 
-// leaflet.vectorgrid 1.3 n'est pas compatible avec la gestion des clics de Leaflet 1.9
-// (L.DomEvent.fakeStop supprimé, getLatLng() vide sur les points des tuiles).
-// On redéfinit donc le clic des tuiles canvas pour émettre 'click' directement
-// sur l'objet cliqué ; l'événement remonte ensuite jusqu'à la couche vectorGrid.
-// `latlng` est la position du point (arrêt) et non celle du clic, qui peut tomber à côté du pictogramme.
 L.Canvas.Tile.include({
   _onClick(this: any, e: MouseEvent) {
     if (e.type !== 'click') return;
@@ -39,9 +34,6 @@ L.Canvas.Tile.include({
   },
 });
 
-// Survol : même problème que le clic (Leaflet cherche l'objet survolé dans une liste que vectorgrid
-// ne remplit pas). On émet donc nous-mêmes 'mouseover' / 'mouseout' sur le point survolé,
-// avec `latlng` = position du point, et on affiche le curseur « main » au-dessus d'un arrêt.
 L.Canvas.Tile.include({
   _onMouseMove(this: any, e: MouseEvent) {
     if (!this._map || this._map.dragging.moving() || this._map._animatingZoom) return;
@@ -69,9 +61,6 @@ L.Canvas.Tile.include({
   },
 });
 
-// Leaflet 1.9 : pendant un flyTo, les couches de tuiles passent _noPrune à true et ne le
-// remettent jamais à false. Les tuiles des anciens niveaux de zoom restent alors affichées,
-// agrandies ou réduites (gros cercles flous). On relance le nettoyage à la fin du mouvement.
 const originalOnMoveEnd = (L.GridLayer.prototype as any)._onMoveEnd;
 L.GridLayer.include({
   _onMoveEnd(this: any) {
@@ -83,9 +72,6 @@ L.GridLayer.include({
   },
 });
 
-// Les tuiles canvas de vectorgrid font 256 × 256 pixels physiques : sur un écran haute densité
-// (Retina, devicePixelRatio 2) le navigateur les étire et tout ce qui y est dessiné devient flou.
-// On agrandit le canvas d'autant et on met le contexte à l'échelle : le dessin reste en pixels CSS.
 const originalTileInitialize = (L.Canvas as any).Tile.prototype.initialize;
 (L.Canvas as any).Tile.include({
   initialize(this: any, tileCoord: L.Point, tileSize: L.Point, options: unknown) {

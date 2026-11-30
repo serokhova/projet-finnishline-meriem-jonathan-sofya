@@ -31,7 +31,6 @@ interface BoardState {
   status: 'loading' | 'ready' | 'not-found' | 'error';
   data: StopWithDepartures | null;
   updatedAt: number;
-  // true si le dernier rafraîchissement a échoué : on garde les données précédentes
   stale: boolean;
 }
 
@@ -62,7 +61,6 @@ export class StopDepartures {
   );
   protected readonly stopId = toSignal(this.stopId$, { initialValue: '' });
 
-  // Changement d'arrêt (paramètre :id) → nouveau cycle de rafraîchissement toutes les 30 s
   protected readonly state = toSignal(this.stopId$.pipe(switchMap((id) => this.watchDepartures(id))), {
     initialValue: LOADING,
   });
@@ -71,10 +69,8 @@ export class StopDepartures {
     let focusedOnMap = false;
 
     return timer(0, REFRESH_MS).pipe(
-      // exhaustMap : on ignore un tick si la requête précédente n'est pas terminée
       exhaustMap(() => this.loadOnce(id)),
       scan((previous, next) => (next.status === 'error' && previous.data ? { ...previous, stale: true } : next)),
-      // Arrêt inexistant : inutile de continuer à interroger l'API
       takeWhile((state) => state.status !== 'not-found', true),
       tap((state) => {
         if (!focusedOnMap && state.data) {

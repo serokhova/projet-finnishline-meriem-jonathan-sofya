@@ -5,8 +5,6 @@ import { GeolocationService } from '../../../core/services/geolocation-service';
 import { StopHoverCard } from '../stop-hover-card/stop-hover-card';
 import { StopPopup } from '../stop-popup/stop-popup';
 
-// Carte persistante de l'application. Le MapService est fourni par le composant parent (App),
-// les pages routées dans la barre latérale partagent donc la même instance de carte.
 @Component({
   selector: 'app-map-view',
   imports: [StopPopup, StopHoverCard],
@@ -19,7 +17,6 @@ export class MapView implements AfterViewInit {
   private readonly geo = inject(GeolocationService);
 
   constructor() {
-    // Chaque changement de position (GPS, lieu choisi, clic) est reporté sur la carte
     effect(() => this.mapService.showUserPosition(this.geo.position()));
   }
 

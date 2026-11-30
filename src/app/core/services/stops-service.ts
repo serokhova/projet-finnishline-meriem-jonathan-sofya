@@ -10,7 +10,6 @@ const MAX_RESULTS = 25;
 const DEPARTURES_COUNT = 15;
 export const NEARBY_MAX_STOPS = 30;
 
-// Champs d'un arrêt communs à toutes les requêtes
 const STOP_FIELDS = `
   fragment StopFields on Stop {
     gtfsId
@@ -36,7 +35,6 @@ const SEARCH_STOPS_QUERY = `
   ${STOP_FIELDS}
 `;
 
-// Prochains passages d'un arrêt, communs au tableau des départs et aux favoris
 const STOPTIME_FIELDS = `
   fragment StoptimeFields on Stoptime {
     scheduledDeparture
@@ -58,7 +56,7 @@ const STOPTIME_FIELDS = `
 
 // Un identifiant de la carte peut désigner un quai (stop) ou une gare regroupant plusieurs quais (station) :
 // on interroge les deux, un seul répond.
-// `passages` inclut les arrivées : il permet de reconnaître un quai où l'on ne fait que descendre.
+// `passages` inclut les arrivées : il permet de reconnaître un quai où on ne fait que descendre
 const STOP_DEPARTURES_QUERY = `
   query StopDepartures($id: String!, $count: Int!) {
     stop(id: $id) {
@@ -82,8 +80,7 @@ const STOP_DEPARTURES_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
-// Résumé d'un arrêt pour la popup de la carte : lignes qui le desservent et prochains passages
-// regroupés par itinéraire (ligne + direction), comme sur les panneaux d'arrêt.
+// Résumé d'un arrêt pour la popup de la carte
 const STOP_SUMMARY_QUERY = `
   query StopSummary($id: String!, $count: Int!) {
     stop(id: $id) {
@@ -120,7 +117,7 @@ const STOP_SUMMARY_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
-// Lignes desservant un quai ou une gare (carte de survol)
+// Lignes desservant un quai ou une gare
 const STOP_LINES_QUERY = `
   query StopLines($id: String!) {
     stop(id: $id) {
@@ -180,7 +177,6 @@ const NEARBY_STOPS_QUERY = `
   ${STOP_FIELDS}
 `;
 
-// Réponses brutes de l'API, converties en modèles de l'application
 interface StopDto {
   gtfsId: string;
   name: string;
@@ -217,7 +213,7 @@ export interface NearbyStop {
 export interface StopWithDepartures {
   stop: Stop;
   departures: Departure[];
-  // Quai de descente uniquement (ex. terminus Elielinaukio, quai 20) : des véhicules y arrivent mais n'en partent pas
+  // Quai de descente uniquement
   dropOffOnly: boolean;
 }
 
@@ -225,7 +221,7 @@ export interface StopWithDepartures {
 export interface DepartureGroup {
   line: LineSummary;
   headsign: string;
-  // Code de l'itinéraire (pattern) : permet de dessiner le parcours sur la carte
+  // Code de l'itinéraire
   patternCode: string;
   departures: Departure[];
 }
@@ -234,7 +230,7 @@ export interface StopSummary {
   stop: Stop;
   lines: LineSummary[];
   groups: DepartureGroup[];
-  // Lignes de l'arrêt sans aucun passage à venir (ligne de nuit en journée, ligne saisonnière…)
+  // Lignes de l'arrêt sans aucun passage à venir
   idleLines: LineSummary[];
 }
 
@@ -252,10 +248,8 @@ type NextDeparturesDto = { gtfsId: string; stoptimesWithoutPatterns: StoptimeDto
 @Service()
 export class StopsService {
   private readonly api = inject(DigitransitApi);
-  // Les lignes d'un arrêt changent rarement : une requête par arrêt et par session suffit
   private readonly linesCache = new Map<string, Observable<LineSummary[]>>();
 
-  // Lignes d'un arrêt, triées ; liste vide en cas d'erreur (information secondaire)
   getStopLines(id: string): Observable<LineSummary[]> {
     let lines = this.linesCache.get(id);
     if (!lines) {
@@ -282,13 +276,11 @@ export class StopsService {
       .query<{ stops: (StopDto & { routes: { gtfsId: string }[] })[] }>(SEARCH_STOPS_QUERY, { name })
       .pipe(
         map(({ stops }) =>
-          // Un arrêt qu'aucune ligne ne dessert (quai saisonnier, ancien arrêt) n'a aucun départ à montrer
           sortByRelevance(stops.filter((stop) => stop.routes.length).map(toStop), name).slice(0, MAX_RESULTS)
         )
       );
   }
 
-  // Arrêts autour d'une position, du plus proche au plus éloigné, avec les lignes qui les desservent
   getNearbyStops(position: LatLon, radius: number): Observable<NearbyStop[]> {
     return this.api
       .query<{ stopsByRadius: { edges: NearbyEdgeDto[] } }>(NEARBY_STOPS_QUERY, {
@@ -307,7 +299,6 @@ export class StopsService {
       );
   }
 
-  // Prochains départs de plusieurs arrêts en une seule requête, indexés par identifiant d'arrêt
   getNextDepartures(ids: string[], count: number): Observable<Map<string, Departure[]>> {
     return this.api
       .query<{ stops: NextDeparturesDto[]; stations: NextDeparturesDto[] }>(STOPS_DEPARTURES_QUERY, { ids, count })
@@ -323,7 +314,6 @@ export class StopsService {
       );
   }
 
-  // null si l'identifiant ne correspond ni à un quai ni à une gare
   getStopSummary(id: string, perGroup: number): Observable<StopSummary | null> {
     return this.api
       .query<{ stop: SummaryDto | null; station: SummaryDto | null }>(STOP_SUMMARY_QUERY, { id, count: perGroup })
@@ -335,7 +325,6 @@ export class StopsService {
       );
   }
 
-  // null si l'identifiant ne correspond ni à un quai ni à une gare
   getDepartures(id: string): Observable<StopWithDepartures | null> {
     return this.api
       .query<{ stop: BoardDto | null; station: BoardDto | null }>(STOP_DEPARTURES_QUERY, {
@@ -373,7 +362,6 @@ function toStop(dto: StopDto): Stop {
   };
 }
 
-// serviceDay = minuit du jour de service ; les horaires sont en secondes depuis ce minuit
 function toDeparture(dto: StoptimeDto): Departure {
   return {
     tripId: dto.trip.gtfsId,
@@ -390,7 +378,7 @@ function toDeparture(dto: StoptimeDto): Departure {
 
 function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
   const now = Date.now() / 1000;
-  // Une même ligne peut avoir plusieurs itinéraires vers la même destination (variantes) : on les fusionne
+  // Une même ligne peut avoir plusieurs itinéraires vers la même destination
   const groups = new Map<string, DepartureGroup>();
   for (const { pattern, stoptimes } of dto.stoptimesForPatterns) {
     const headsign = pattern.headsign ?? '';
@@ -400,7 +388,6 @@ function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
     groups.set(key, group);
   }
 
-  // L'API ne trie pas les passages : ordre chronologique, puis groupes par prochain départ
   const upcoming = [...groups.values()]
     .map((group) => ({
       ...group,
@@ -419,7 +406,6 @@ function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
   };
 }
 
-// Ordre naturel des numéros de ligne : 2, 7, 9, 9N, 11, 13H, 500…
 const LINE_ORDER = new Intl.Collator('en', { numeric: true });
 
 function sortLines(lines: LineSummary[]): LineSummary[] {

@@ -1,5 +1,5 @@
 // Toutes les heures de l'application sont affichées à l'heure d'Helsinki, quel que soit
-// le fuseau de l'utilisateur (DatePipe ne gère pas les fuseaux IANA comme 'Europe/Helsinki').
+// le fuseau de l'utilisateur
 const TIME_ZONE = 'Europe/Helsinki';
 
 const HOURS_MINUTES = new Intl.DateTimeFormat('en-GB', {
@@ -28,7 +28,6 @@ const DAY_HOURS_MINUTES = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
 });
 
-// « Tue 1 Dec, 00:00 »
 export function formatHelsinkiDateTime(date: number | string | Date): string {
   return DAY_HOURS_MINUTES.format(new Date(date));
 }

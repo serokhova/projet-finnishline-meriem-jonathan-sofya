@@ -7,8 +7,6 @@ import { LatLon } from '../../core/models/lat-lon';
 import { modeColor, modeIcon, modeStopIcon } from '../constants/transport-modes';
 import { HSL_AREA } from '../constants/hsl-area';
 
-// Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
-// La carte Leaflet est détruite avec ce composant.
 @Service({ autoProvided: false })
 export class MapService implements OnDestroy {
     private apiMapUrl = 'https://cdn.digitransit.fi/map/v3/hsl-map-en';
@@ -19,38 +17,36 @@ export class MapService implements OnDestroy {
     private userLatLng: L.LatLngTuple | null = null;
     private userMarker?: L.CircleMarker;
 
-    // Départ (A) et arrivée (B) d'un trajet ; conservés pour être redessinés si la carte est recréée
+    // Départ (A) et arrivée (B) d'un trajet
     private endpoints: { from: LatLon | null; to: LatLon | null } = { from: null, to: null };
     private endpointMarkers: L.Marker[] = [];
 
-    // Tracé affiché (ligne ou trajet) ; conservé pour être remis sur la carte si elle est recréée
+    // Tracé affiché (ligne ou trajet)
     private routeLayer?: L.LayerGroup;
 
     // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
 
-    // Arrêts situés exactement au même endroit que l'arrêt cliqué (autre mode au même poteau)
+    // Arrêts situés exactement au même endroit que l'arrêt cliqué
     private readonly _colocatedStops = signal<Stop[]>([]);
     readonly colocatedStops = this._colocatedStops.asReadonly();
 
-    // Arrêt dont le tableau des départs est affiché : reste mis en évidence une fois la popup fermée
+    // Arrêt dont le tableau des départs est affiché
     private readonly pinnedStop = signal<Stop | null>(null);
     private readonly highlightedStop = computed(() => this._selectedStop() ?? this.pinnedStop());
     private highlightMarker?: L.Marker;
 
-    // Arrêt survolé (après un court délai) et sa position en pixels dans la carte, pour la carte de survol
+    // Arrêt survolé
     private readonly _hoveredStop = signal<{ stop: Stop; colocated: Stop[]; x: number; y: number } | null>(null);
     readonly hoveredStop = this._hoveredStop.asReadonly();
     private hoverTimer?: ReturnType<typeof setTimeout>;
 
     constructor() {
-        // Repère (pictogramme du mode + pointe) au-dessus de l'arrêt cliqué : on voit tout de suite
-        // à quel point correspond la popup
         effect(() => this.renderHighlight(this.highlightedStop()));
     }
 
-    // Passe d'un arrêt à un autre arrêt du même emplacement (popup « Also here »)
+    // Passe d'un arrêt à un autre arrêt du même emplacement
     switchToColocated(stop: Stop): void {
         const current = this._selectedStop();
         this._colocatedStops.update((others) => [
@@ -69,8 +65,7 @@ export class MapService implements OnDestroy {
         this.pinnedStop.set(stop);
     }
 
-    // Centre la carte sur un arrêt (ex. résultat de recherche) et l'affiche dans la popup.
-    // `select: false` centre seulement la carte, sans ouvrir la popup (ex. tableau des départs déjà affiché)
+    // Centre la carte sur un arrêt
     focusStop(stop: Stop, { zoom = 17, select = true }: { zoom?: number; select?: boolean } = {}): void {
         if (this.map && stop.lat != null && stop.lon != null) {
             this.moveTo([stop.lat, stop.lon], zoom);
@@ -86,7 +81,7 @@ export class MapService implements OnDestroy {
     displayMap(elementId: string, center: L.LatLngExpression = [60.1699, 24.9384], zoom = 13): L.Map {
         this.map?.remove();
 
-        // La carte ne sort pas de la région HSL : au-delà, l'API n'a ni arrêts ni itinéraires
+        // La carte ne sort pas de la région HSL
         this.map = L.map(elementId, {
             maxBounds: [
                 [HSL_AREA.minLat, HSL_AREA.minLon],
@@ -117,7 +112,7 @@ export class MapService implements OnDestroy {
         return this.map;
     }
 
-    // Affiche le point bleu « vous êtes ici » et centre la carte dessus
+    // Affiche le point bleu et centre la carte dessus
     showUserPosition(position: LatLon | null): void {
         this.userLatLng = position ? [position.lat, position.lon] : null;
         this.renderUserPosition();
@@ -126,7 +121,7 @@ export class MapService implements OnDestroy {
         }
     }
 
-    // Dessine le parcours d'une ligne avec ses arrêts (cliquables) et cadre la carte dessus
+    // Dessine le parcours d'une ligne avec ses arrêts et cadre la carte dessus
     showLine(path: LatLon[], stops: Stop[], color: string): void {
         const layer = L.layerGroup();
         L.polyline(
@@ -154,7 +149,7 @@ export class MapService implements OnDestroy {
         this.setRoute(layer, path);
     }
 
-    // Dessine un trajet étape par étape : à pied en pointillés gris, sinon aux couleurs du mode
+    // Dessine un trajet étape par étape
     showItinerary(legs: { mode: string; path: LatLon[] }[]): void {
         const layer = L.layerGroup();
         for (const leg of legs) {
@@ -169,7 +164,7 @@ export class MapService implements OnDestroy {
         this.setRoute(layer, legs.flatMap((leg) => leg.path));
     }
 
-    // Marqueurs A / B du calculateur d'itinéraire ; la carte se centre sur ceux qui sont connus
+    // Marqueurs A / B du calculateur d'itinéraire
     showEndpoints(from: LatLon | null, to: LatLon | null): void {
         this.endpoints = { from, to };
         this.renderEndpoints();
@@ -190,9 +185,6 @@ export class MapService implements OnDestroy {
         this.routeLayer = undefined;
     }
 
-    // Émet le prochain point cliqué sur la carte, puis se termine. Se désabonner annule la sélection.
-    // On écoute le clic DOM du conteneur : à partir du zoom 13, la couche vectorielle des arrêts
-    // capte les clics et l'événement 'click' de la carte Leaflet n'est plus émis.
     pickLocation(): Observable<LatLon> {
         return new Observable<LatLon>((subscriber) => {
             const map = this.map;
@@ -202,7 +194,6 @@ export class MapService implements OnDestroy {
             }
 
             const container = map.getContainer();
-            // Un glisser-déposer de la carte se termine aussi par un clic : on l'ignore
             let dragged = false;
             const onDragStart = () => (dragged = true);
 
@@ -249,7 +240,7 @@ export class MapService implements OnDestroy {
         }
     }
 
-    // Vol animé vers un point ; sans taille (carte pas encore affichée), placement direct
+    // Vol animé vers un point
     private moveTo(center: L.LatLngTuple, zoom: number): void {
         if (!this.map) return;
         if (this.hasSize()) {
@@ -259,7 +250,6 @@ export class MapService implements OnDestroy {
         }
     }
 
-    // flyTo de Leaflet calcule des NaN si la carte n'a pas de taille (conteneur masqué) : on ne l'anime pas
     private hasSize(): boolean {
         const size = this.map?.getSize();
         return !!size && size.x > 0 && size.y > 0;
@@ -322,11 +312,6 @@ export class MapService implements OnDestroy {
     // Couche vectorielle des arrêts (stops) et gares (stations) de Digitransit
     private displayStops(): void {
         if (!this.map) return;
-
-        // Chaque arrêt est dessiné avec le pictogramme de son mode, à tous les niveaux de zoom.
-        // En vue d'ensemble seuls les arrêts principaux apparaissent, les autres s'ajoutent en zoomant (isShownAt).
-        // Les tuiles contiennent aussi des points sans aucune ligne (ex. quais saisonniers « HSLlautta »
-        // de Kauppatori) : ils ne mènent à aucun départ, on ne les dessine pas (style vide = rien affiché).
         const stopStyle = (properties: { type?: string; routes?: string }, zoom: number, station: boolean) => {
             const iconUrl = modeStopIcon(properties.type);
             if (!iconUrl || !hasLines(properties) || !isShownAt(properties.type, station, zoom)) return [];
@@ -348,13 +333,11 @@ export class MapService implements OnDestroy {
             }
         );
 
-        // Les propriétés des tuiles n'ont pas de coordonnées : on prend la position du point cliqué
         stopsLayer.on('click', (e: any) => {
             this._selectedStop.set(withPosition(e.layer.properties, e.latlng));
             this._colocatedStops.set(colocatedFrom(e));
         });
 
-        // Survol « franc » : la carte de survol n'apparaît qu'après HOVER_DELAY_MS sans bouger de l'arrêt
         stopsLayer.on('mouseover', (e: any) => {
             this.clearHover();
             const stop = withPosition(e.layer.properties, e.latlng);
@@ -362,14 +345,12 @@ export class MapService implements OnDestroy {
             this.hoverTimer = setTimeout(() => {
                 if (!this.map) return;
                 const point = this.map.latLngToContainerPoint(e.latlng);
-                // Près d'un bord, la carte de survol (centrée sur l'arrêt) est ramenée à l'intérieur de la carte
                 const half = HOVER_CARD_MAX_WIDTH / 2 + 8;
                 const x = Math.min(Math.max(point.x, half), Math.max(half, this.map.getSize().x - half));
                 this._hoveredStop.set({ stop, colocated, x, y: point.y });
             }, HOVER_DELAY_MS);
         });
         stopsLayer.on('mouseout', () => this.clearHover());
-        // La carte de survol est positionnée en pixels : elle disparaît dès que la carte bouge
         this.map.on('movestart zoomstart', () => this.clearHover());
 
         stopsLayer.addTo(this.map);
@@ -381,7 +362,6 @@ export class MapService implements OnDestroy {
     }
 }
 
-// `routes` est une liste JSON (« [] » quand aucune ligne ne dessert le point)
 function hasLines(properties: { routes?: string }): boolean {
     return !!properties.routes && properties.routes !== '[]';
 }
@@ -391,13 +371,11 @@ const HOVER_DELAY_MS = 300;
 // Doit correspondre au max-width de StopHoverCard
 const HOVER_CARD_MAX_WIDTH = 280;
 
-// En dessous, les pictogrammes se chevaucheraient : on garde les petits cercles
-// Dimensions du repère de l'arrêt sélectionné (doivent correspondre à .stop-pin dans styles.scss)
+// Les pictos qui se chevaucheraient
 const PIN_WIDTH = 48;
 const PIN_HEIGHT = 66;
 
-// Zoom à partir duquel chaque type d'arrêt apparaît. Les gares de train et de métro sont visibles dès la
-// vue d'ensemble ; leurs quais (stops RAIL / SUBWAY) seulement de près, sinon ils recouvrent la gare.
+// Zoom à partir duquel chaque type d'arrêt apparaît
 const STATION_MIN_ZOOM: Record<string, number> = { RAIL: 10, SUBWAY: 10 };
 const STATION_DEFAULT_MIN_ZOOM = 12;
 const STOP_MIN_ZOOM: Record<string, number> = { FERRY: 12, TRAM: 13, BUS: 14, RAIL: 15, SUBWAY: 15 };
@@ -409,7 +387,7 @@ function isShownAt(mode: string | undefined, station: boolean, zoom: number): bo
     return zoom >= minZoom;
 }
 
-// Taille du pictogramme (px) : plus petit en vue d'ensemble, les gares un peu plus grandes que les quais
+// Taille du pictogramme : plus petit en vue d'ensemble, les gares un peu plus grandes que les quais
 function iconSize(zoom: number, station: boolean): number {
     if (zoom >= 15) return station ? 28 : 22;
     if (zoom >= 13) return station ? 24 : 18;
@@ -429,12 +407,11 @@ function stopIcon(url: string, size: number): L.Icon {
     return icon;
 }
 
-// Les propriétés des tuiles n'ont pas de coordonnées : on y ajoute la position du point
 function withPosition(properties: Stop, latlng: L.LatLng): Stop {
     return { ...properties, lat: latlng.lat, lon: latlng.lng };
 }
 
-// Autres arrêts au même endroit, transmis par le clic / survol des tuiles (voir leaflet-vectorgrid.ts)
+// Autres arrêts au même endroit, transmis par le clic / survol des tuiles
 function colocatedFrom(e: { colocated?: Stop[]; latlng: L.LatLng }): Stop[] {
     return (e.colocated ?? []).map((properties) => withPosition(properties, e.latlng));
 }

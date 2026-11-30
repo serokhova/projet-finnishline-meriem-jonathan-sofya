@@ -1,6 +1,6 @@
 <div id="map"></div>
 
-<!-- Survol d'un arrêt : nom et lignes (sauf s'il est déjà ouvert dans la popup) -->
+<!-- Survol d'un arrêt -->
 @if (mapService.hoveredStop(); as hovered) {
   @if (hovered.stop.gtfsId !== mapService.selectedStop()?.gtfsId) {
     <app-stop-hover-card

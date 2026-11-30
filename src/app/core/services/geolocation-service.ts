@@ -4,7 +4,7 @@ import { LatLon } from '../models/lat-lon';
 import { Place } from '../models/place';
 import { isInHslArea } from '../../shared/constants/hsl-area';
 
-// gps : position réelle ; fallback : position par défaut ; manual : choisie par l'utilisateur
+// gps : position réelle / fallback : position par défaut / manual : choisie par l'utilisateur
 export type PositionSource = 'gps' | 'fallback' | 'manual';
 export type FallbackReason = 'denied' | 'unavailable' | 'outside-area';
 
@@ -14,7 +14,7 @@ export interface UserPosition extends LatLon {
   fallbackReason?: FallbackReason;
 }
 
-// Lieux proposés pour choisir sa position à la main (démo hors d'Helsinki)
+// Lieux proposés pour choisir sa position à la main
 export const HELSINKI_PLACES: Place[] = [
   { label: 'Rautatientori (city centre)', lat: 60.1710, lon: 24.9414 },
   { label: 'Kamppi', lat: 60.1690, lon: 24.9320 },
@@ -27,8 +27,6 @@ const DEFAULT_PLACE = HELSINKI_PLACES[0];
 
 const GEOLOCATION_OPTIONS: PositionOptions = { timeout: 10_000, maximumAge: 60_000 };
 
-// Position de l'utilisateur partagée par toute l'application (arrêts à proximité, itinéraire…).
-// Toujours dans la zone HSL : sinon on se rabat sur le centre d'Helsinki.
 @Service()
 export class GeolocationService {
   private readonly _position = signal<UserPosition | null>(null);
@@ -37,7 +35,7 @@ export class GeolocationService {
   private readonly _locating = signal(false);
   readonly locating = this._locating.asReadonly();
 
-  // Demande la position GPS une seule fois (pas de suivi continu)
+  // Demande la position GPS une seule fois
   locate(): Observable<UserPosition> {
     this._locating.set(true);
 

@@ -13,7 +13,6 @@ interface NavItem {
   styleUrl: './header.scss',
 })
 export class Header {
-  // Chaque fonctionnalité ajoute son entrée ici en même temps que sa route
   protected readonly navItems: NavItem[] = [
     { path: '/planner', label: 'Journey' },
     { path: '/nearby', label: 'Nearby' },
@@ -23,7 +22,6 @@ export class Header {
     { path: '/favorites', label: 'Favorites' },
   ];
 
-  // Menu replié sur mobile (géré sans le JavaScript de Bootstrap)
   protected readonly menuOpen = signal(false);
 
   toggleMenu(): void {

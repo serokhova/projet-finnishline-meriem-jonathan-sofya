@@ -15,10 +15,9 @@ export class LineDetail {
   private readonly mapService = inject(MapService);
   private readonly favorites = inject(FavoritesService);
 
-  // Fournie par lineResolver (liaison des données de route aux inputs)
   readonly line = input.required<LineWithPatterns>();
 
-  // Itinéraire principal de chaque sens : le premier pattern de chaque directionId
+  // Itinéraire principal de chaque sens
   protected readonly directions = computed(() => {
     const byDirection = new Map<number, LinePattern>();
     for (const pattern of this.line().patterns) {
@@ -29,7 +28,7 @@ export class LineDetail {
     return [...byDirection.values()];
   });
 
-  // Sens choisi (aller / retour) ; revient au premier sens quand on ouvre une autre ligne
+  // Sens choisi (aller / retour)
   protected readonly directionId = linkedSignal(() => this.directions()[0]?.directionId);
 
   protected readonly selectedPattern = computed(() =>
@@ -51,7 +50,7 @@ export class LineDetail {
     inject(DestroyRef).onDestroy(() => this.mapService.clearRoute());
   }
 
-  // Seul le résumé de la ligne est mémorisé, pas ses itinéraires (trop volumineux pour le stockage)
+  // Seul le résumé de la ligne est mémorisé, pas ses itinéraires
   toggleFavorite(): void {
     const { gtfsId, shortName, longName, mode } = this.line();
     this.favorites.lines.toggle({ gtfsId, shortName, longName, mode });

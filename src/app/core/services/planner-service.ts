@@ -69,7 +69,7 @@ const PLAN_QUERY = `
   }
 `;
 
-// Réponses brutes de l'API ; les heures sont des dates ISO (« 2026-11-30T12:49:16+02:00 »)
+// Réponses brutes de l'api
 interface LegTimeDto {
   scheduledTime: string;
   estimated: { time: string } | null;
@@ -139,7 +139,6 @@ function toItinerary(dto: ItineraryDto): Itinerary {
   };
 }
 
-// Digitransit nomme « Origin » / « Destination » les extrémités qui ne sont pas des arrêts : on remet les noms choisis
 function withPlaceNames(itinerary: Itinerary, origin: Place, destination: Place): Itinerary {
   const legs = itinerary.legs;
   const first = legs[0];
@@ -170,7 +169,6 @@ function toLeg(dto: LegDto): Leg {
         }
       : undefined,
     headsign: dto.headsign ?? undefined,
-    // +1 : l'arrêt de descente
     stopCount: dto.route ? (dto.intermediateStops?.length ?? 0) + 1 : 0,
     path: dto.legGeometry ? decodePolyline(dto.legGeometry.points) : [],
   };

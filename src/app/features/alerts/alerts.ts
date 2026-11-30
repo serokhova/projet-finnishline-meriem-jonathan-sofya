@@ -11,7 +11,6 @@ import { TRANSPORT_MODE_LABELS, TransportMode } from '../../shared/constants/tra
 import { HelsinkiDateTimePipe } from '../../shared/pipes/helsinki-date-time-pipe';
 import { HelsinkiTimePipe } from '../../shared/pipes/helsinki-time-pipe';
 
-// Au-delà, les arrêts d'une perturbation sont résumés par « +N »
 const MAX_STOPS_SHOWN = 6;
 
 interface AlertsState {
@@ -31,13 +30,12 @@ export class Alerts {
   protected readonly modeOptions = Object.entries(TRANSPORT_MODE_LABELS) as [TransportMode, string][];
   protected readonly maxStops = MAX_STOPS_SHOWN;
 
-  // Filtres du formulaire (template-driven : liés par [(ngModel)] directement aux signals)
+  // Filtres du formulaire
   protected readonly mode = signal<TransportMode | ''>('');
   protected readonly warningsOnly = signal(false);
   protected readonly activeOnly = signal(false);
   protected readonly search = signal('');
 
-  // Bouton « Refresh » : chaque clic relance le chargement
   private readonly refresh$ = new Subject<void>();
 
   protected readonly state = toSignal(
@@ -78,7 +76,7 @@ export class Alerts {
     this.search.set('');
   }
 
-  // Les deux quais d'un même arrêt portent le même nom : on n'affiche le nom qu'une fois
+  // Les deux quais d'un même arrêt portent le même nom
   protected stopsByName(alert: TrafficAlert): Stop[] {
     return [...new Map(alert.stops.map((stop) => [stop.name, stop])).values()];
   }
@@ -100,10 +98,9 @@ function isActive(alert: TrafficAlert, nowS: number): boolean {
   return alert.start <= nowS && nowS <= alert.end;
 }
 
-// En dessous, « 7 » trouverait aussi « 173 » dans le texte : on ne compare alors que les numéros de ligne
 const MIN_TEXT_QUERY_LENGTH = 3;
 
-// Recherche par numéro de ligne exact (« 55 ») ou par mot du texte / nom d'arrêt (« Kamppi »)
+// Recherche par numéro de ligne exact ou par mot du texte / nom d'arrêt
 function matches(alert: TrafficAlert, query: string): boolean {
   if (alert.lines.some((line) => line.shortName.toLowerCase() === query)) {
     return true;

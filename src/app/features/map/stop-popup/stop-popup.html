@@ -1,13 +1,11 @@
 <div class="card shadow">
   <div class="card-body p-3">
-    <!-- 1re ligne : mode et nom de l'arrêt -->
     <div class="d-flex align-items-center gap-2">
       <app-mode-badge [mode]="stop().type" />
       <h2 class="h6 mb-0 flex-grow-1 text-truncate">{{ stop().name }}</h2>
       <button type="button" class="btn-close" aria-label="Close" (click)="closed.emit()"></button>
     </div>
 
-    <!-- 2e ligne : prochains départs (dans la barre latérale) et favoris -->
     <div class="d-flex gap-2 mt-2">
       <a class="btn btn-sm btn-primary" [routerLink]="['/stops', stop().gtfsId]" (click)="closed.emit()">
         Departures

@@ -63,7 +63,6 @@ interface AlertDto {
   entities: EntityDto[] | null;
 }
 
-// Effets GTFS-RT qui n'apportent aucune information à l'utilisateur
 const VAGUE_EFFECTS = ['OTHER_EFFECT', 'UNKNOWN_EFFECT', 'NO_EFFECT'];
 
 const SEVERITY_ORDER: Record<string, number> = { SEVERE: 0, WARNING: 1, INFO: 2 };
@@ -116,13 +115,11 @@ function isStop(entity: EntityDto): entity is Extract<EntityDto, { __typename: '
   return entity.__typename === 'Stop';
 }
 
-// Les textes HSL existent en finnois, suédois et anglais : anglais si possible, sinon finnois
 function inEnglish(translations: TranslationDto[]): string {
   const find = (language: string) => translations.find((t) => t.language === language)?.text;
   return find('en') ?? find('fi') ?? translations[0]?.text ?? '';
 }
 
-// « MODIFIED_SERVICE » → « Modified service »
 function humanize(value: string): string {
   const words = value.toLowerCase().replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);

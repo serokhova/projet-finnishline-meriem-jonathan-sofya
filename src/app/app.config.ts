@@ -9,7 +9,6 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
-    // Les données résolues (ex. la ligne) arrivent directement dans les inputs des composants
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([digitransitKeyInterceptor, errorInterceptor]))
   ]

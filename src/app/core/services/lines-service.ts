@@ -17,7 +17,7 @@ const SEARCH_LINES_QUERY = `
   }
 `;
 
-// Itinéraire d'une ligne dans un sens : arrêts desservis et tracé
+// Itinéraire d'une ligne dans un sens
 const PATTERN_FIELDS = `
   fragment PatternFields on Pattern {
     code
@@ -65,7 +65,6 @@ const PATTERN_QUERY = `
   ${PATTERN_FIELDS}
 `;
 
-// Réponses brutes de l'API, converties en modèles de l'application
 interface LineDto {
   gtfsId: string;
   shortName: string | null;
@@ -90,21 +89,19 @@ interface LineWithPatternsDto extends LineDto {
 export class LinesService {
   private readonly api = inject(DigitransitApi);
 
-  // Recherche par numéro (« 55 ») ou par nom (« Koskela »)
   searchLines(name: string): Observable<Line[]> {
     return this.api
       .query<{ routes: LineDto[] }>(SEARCH_LINES_QUERY, { name })
       .pipe(map(({ routes }) => sortByRelevance(routes.map(toLine), name).slice(0, MAX_RESULTS)));
   }
 
-  // Parcours d'un itinéraire (ex. celui d'un passage cliqué dans la popup d'un arrêt) ; null s'il n'existe pas
+  // Parcours d'un itinéraire
   getPattern(code: string): Observable<LinePattern | null> {
     return this.api
       .query<{ pattern: PatternDto | null }>(PATTERN_QUERY, { code })
       .pipe(map(({ pattern }) => (pattern ? toPattern(pattern) : null)));
   }
 
-  // null si la ligne n'existe pas
   getLine(id: string): Observable<LineWithPatterns | null> {
     return this.api
       .query<{ route: LineWithPatternsDto | null }>(LINE_QUERY, { id })
@@ -149,7 +146,6 @@ function toPattern(dto: PatternDto): LinePattern {
 
 const LINE_ORDER = new Intl.Collator('en', { numeric: true });
 
-// Numéro identique d'abord, puis numéro qui commence par la recherche, puis le reste ; ordre naturel ensuite
 function sortByRelevance(lines: Line[], query: string): Line[] {
   const q = query.toLowerCase();
   const rank = (line: Line) => {

@@ -10,7 +10,6 @@ import { PositionPicker } from '../../shared/components/position-picker/position
 
 const RADIUS_OPTIONS = [300, 500, 1000];
 const DEFAULT_RADIUS = 500;
-// Au-delà, les lignes d'un arrêt sont résumées par « +N »
 const MAX_LINES_SHOWN = 8;
 
 interface NearbyState {
@@ -42,7 +41,6 @@ export class NearbyStops {
   );
 
   constructor() {
-    // Page « autour de moi » : on demande la position si elle n'est pas encore connue
     if (!this.geo.position()) {
       this.geo.locate().pipe(takeUntilDestroyed()).subscribe();
     }

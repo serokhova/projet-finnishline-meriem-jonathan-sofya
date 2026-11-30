@@ -18,12 +18,10 @@
 />
 
 @if (place()?.kind === 'position' && place()?.detail) {
-  <!-- Rappelle où se trouve « My position » (ex. centre d'Helsinki en l'absence de GPS) -->
   <div class="form-text mt-1">{{ place()?.detail }}</div>
 }
 
 @if (open() && (options().length || state().status !== 'idle')) {
-  <!-- mousedown annulé : le champ garde le focus, sinon le blur fermerait la liste avant le clic -->
   <ul
     [id]="listboxId()"
     class="dropdown-menu show w-100 shadow-sm small"

@@ -1,7 +1,5 @@
-// Modes de transport HSL tels que renvoyés par l'API Digitransit
 export type TransportMode = 'BUS' | 'TRAM' | 'RAIL' | 'SUBWAY' | 'FERRY';
 
-// Couleurs officielles HSL par mode de transport
 export const TRANSPORT_MODE_COLORS: Record<TransportMode, string> = {
   BUS: '#007AC9',
   TRAM: '#00985F',
@@ -32,12 +30,10 @@ export function modeLabel(mode?: string): string {
   return isTransportMode(mode) ? TRANSPORT_MODE_LABELS[mode] : 'Transport';
 }
 
-// Pictogrammes servis depuis public/transport/
 export function modeIcon(mode?: string): string | null {
   return isTransportMode(mode) ? `transport/${mode.toLowerCase()}.svg` : null;
 }
 
-// Pictogrammes des arrêts sur la carte (rond de la couleur du mode, servis depuis public/stop-icons/)
 export function modeStopIcon(mode?: string): string | null {
   return isTransportMode(mode) ? `stop-icons/${mode.toLowerCase()}.svg` : null;
 }

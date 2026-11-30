@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { lineResolver } from './features/lines/line-resolver';
 
-// Toutes les pages sont chargées à la demande (lazy loading) dans la barre latérale
 export const routes: Routes = [
   {
     path: '',

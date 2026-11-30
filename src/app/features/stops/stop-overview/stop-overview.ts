@@ -26,7 +26,6 @@ import { MapService } from '../../../shared/services/map-service';
 import { formatHelsinkiTime } from '../../../shared/utils/helsinki-time';
 
 const REFRESH_MS = 30_000;
-// Passages affichés par ligne : le prochain en grand, les suivants en petit
 const DEPARTURES_PER_LINE = 3;
 
 interface OverviewState {
@@ -37,8 +36,6 @@ interface OverviewState {
 
 const LOADING: OverviewState = { status: 'loading', summary: null, updatedAt: 0 };
 
-// Page d'un arrêt : lignes qui le desservent et prochains passages par ligne et direction.
-// Le tableau complet des départs est sur /stops/:id/schedule.
 @Component({
   selector: 'app-stop-overview',
   imports: [RouterLink, ModeBadge, DepartureTimePipe],
@@ -57,12 +54,10 @@ export class StopOverview {
     distinctUntilChanged()
   );
 
-  // Changement d'arrêt → nouveau cycle de rafraîchissement toutes les 30 s
   protected readonly state = toSignal(this.stopId$.pipe(switchMap((id) => this.watchSummary(id))), {
     initialValue: LOADING,
   });
 
-  // Itinéraire dont le parcours est affiché sur la carte ; réinitialisé à chaque nouvel arrêt
   protected readonly shownPattern = linkedSignal<string | undefined, string | null>({
     source: () => this.state().summary?.stop.gtfsId,
     computation: () => null,
@@ -71,7 +66,6 @@ export class StopOverview {
   private readonly patternRequests = new Subject<DepartureGroup>();
 
   constructor() {
-    // switchMap : un nouveau clic annule le chargement du parcours précédent
     this.patternRequests
       .pipe(
         switchMap((group) =>
@@ -88,14 +82,12 @@ export class StopOverview {
         }
       });
 
-    // En quittant la page : plus d'arrêt mis en évidence ni de parcours affiché
     inject(DestroyRef).onDestroy(() => {
       this.mapService.pinStop(null);
       if (this.shownPattern()) this.mapService.clearRoute();
     });
   }
 
-  // Clic sur une ligne : affiche son parcours (dans cette direction) ; second clic : le masque
   toggleRoute(group: DepartureGroup): void {
     if (this.shownPattern() === group.patternCode) {
       this.shownPattern.set(null);
@@ -106,7 +98,6 @@ export class StopOverview {
     this.patternRequests.next(group);
   }
 
-  // Passages suivants : « 17, 34 min » dans l'heure, sinon heures exactes « 15:20, 15:50 »
   protected laterDepartures(group: DepartureGroup): string {
     const later = group.departures.slice(1);
     if (!later.length) return '';
@@ -121,7 +112,6 @@ export class StopOverview {
     let focusedOnMap = false;
 
     return timer(0, REFRESH_MS).pipe(
-      // exhaustMap : on ignore un tick si la requête précédente n'est pas terminée
       exhaustMap(() =>
         this.stopsService.getStopSummary(id, DEPARTURES_PER_LINE).pipe(
           map(
@@ -130,9 +120,8 @@ export class StopOverview {
           catchError(() => of<OverviewState>({ status: 'error', summary: null, updatedAt: Date.now() }))
         )
       ),
-      // Échec d'un rafraîchissement : on garde le dernier résumé connu
       scan((previous, next) => (next.status === 'error' && previous.summary ? previous : next)),
-      // Arrêt inexistant : inutile de continuer à interroger l'API
+      // Arrêt inexistant
       takeWhile((state) => state.status !== 'not-found', true),
       tap((state) => {
         if (!focusedOnMap && state.summary) {

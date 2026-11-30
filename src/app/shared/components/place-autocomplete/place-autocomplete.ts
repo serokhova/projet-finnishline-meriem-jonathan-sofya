@@ -15,7 +15,7 @@ interface SuggestionsState {
 
 const IDLE: SuggestionsState = { status: 'idle', places: [] };
 
-// Champ de saisie d'un lieu avec suggestions (géocodage Digitransit) ; liaison [(place)]
+// Champ de saisie d'un lieu avec suggestions
 @Component({
   selector: 'app-place-autocomplete',
   templateUrl: './place-autocomplete.html',
@@ -35,7 +35,7 @@ export class PlaceAutocomplete {
   // Lieu choisi : null tant que l'utilisateur n'a pas sélectionné de suggestion
   readonly place = model<Place | null>(null);
 
-  // Texte du champ : suit le lieu choisi (ex. après une inversion départ / arrivée) mais reste modifiable
+  // Texte du champ : suit le lieu choisi mais reste modifiable
   protected readonly text = linkedSignal(() => this.place()?.label ?? '');
   protected readonly open = signal(false);
   protected readonly activeIndex = signal(-1);
@@ -60,7 +60,6 @@ export class PlaceAutocomplete {
   protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
 
   onInput(value: string): void {
-    // Le lieu précédent n'est plus valable dès que l'on modifie le texte
     this.place.set(null);
     this.text.set(value);
     this.open.set(true);
@@ -100,7 +99,6 @@ export class PlaceAutocomplete {
       this.place.set(option);
       return;
     }
-    // « My position » : position déjà connue, sinon on la demande (GPS ou repli sur le centre)
     const known = this.geo.position();
     if (known) {
       this.place.set(this.asPositionPlace(known));

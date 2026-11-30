@@ -3,9 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ToastService } from '../services/toast-service';
 
-// Gestion centralisée des erreurs HTTP : message lisible pour l'utilisateur,
-// puis l'erreur est relancée pour que l'appelant puisse adapter son affichage.
-// Les erreurs GraphQL (réponse 200 avec `errors`) sont levées par DigitransitApi.
+// Gestion centralisée des erreurs http
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
 

@@ -28,7 +28,6 @@ export class StopSearch {
   protected readonly minLength = MIN_QUERY_LENGTH;
   protected readonly query = new FormControl('', { nonNullable: true });
 
-  // Saisie → attente de 300 ms → requête API ; switchMap annule la requête précédente
   protected readonly state = toSignal(
     this.query.valueChanges.pipe(
       map((value) => value.trim()),

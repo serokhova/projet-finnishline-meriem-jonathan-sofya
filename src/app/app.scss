@@ -1,4 +1,3 @@
-// En-tête en haut, puis barre latérale (pages) + carte sur toute la hauteur restante
 :host {
   display: flex;
   flex-direction: column;
@@ -24,7 +23,6 @@
   min-width: 0;
 }
 
-// Mobile / tablette : pages au-dessus, carte en dessous
 @media (max-width: 991.98px) {
   .app-main {
     flex-direction: column;
