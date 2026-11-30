@@ -21,4 +21,18 @@ L.Canvas.Tile.include({
   },
 });
 
+// Leaflet 1.9 : pendant un flyTo, les couches de tuiles passent _noPrune à true et ne le
+// remettent jamais à false. Les tuiles des anciens niveaux de zoom restent alors affichées,
+// agrandies ou réduites (gros cercles flous). On relance le nettoyage à la fin du mouvement.
+const originalOnMoveEnd = (L.GridLayer.prototype as any)._onMoveEnd;
+L.GridLayer.include({
+  _onMoveEnd(this: any) {
+    originalOnMoveEnd.call(this);
+    if (this._map && !this._map._animatingZoom) {
+      this._noPrune = false;
+      this._pruneTiles();
+    }
+  },
+});
+
 export default L;
