@@ -1,5 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay } from 'rxjs';
 import { DigitransitApi } from '../api/digitransit-api';
 import { Departure } from '../models/departure';
 import { LatLon } from '../models/lat-lon';
@@ -120,6 +120,26 @@ const STOP_SUMMARY_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
+// Lignes desservant un quai ou une gare (carte de survol)
+const STOP_LINES_QUERY = `
+  query StopLines($id: String!) {
+    stop(id: $id) {
+      routes {
+        gtfsId
+        shortName
+        mode
+      }
+    }
+    station(id: $id) {
+      routes {
+        gtfsId
+        shortName
+        mode
+      }
+    }
+  }
+`;
+
 const STOPS_DEPARTURES_QUERY = `
   query StopsDepartures($ids: [String!]!, $count: Int!) {
     stops(ids: $ids) {
@@ -232,6 +252,30 @@ type NextDeparturesDto = { gtfsId: string; stoptimesWithoutPatterns: StoptimeDto
 @Service()
 export class StopsService {
   private readonly api = inject(DigitransitApi);
+  // Les lignes d'un arrêt changent rarement : une requête par arrêt et par session suffit
+  private readonly linesCache = new Map<string, Observable<LineSummary[]>>();
+
+  // Lignes d'un arrêt, triées ; liste vide en cas d'erreur (information secondaire)
+  getStopLines(id: string): Observable<LineSummary[]> {
+    let lines = this.linesCache.get(id);
+    if (!lines) {
+      lines = this.api
+        .query<{ stop: { routes: LineSummary[] } | null; station: { routes: LineSummary[] } | null }>(
+          STOP_LINES_QUERY,
+          { id }
+        )
+        .pipe(
+          map(({ stop, station }) => sortLines((stop ?? station)?.routes ?? [])),
+          catchError(() => {
+            this.linesCache.delete(id);
+            return of([]);
+          }),
+          shareReplay(1)
+        );
+      this.linesCache.set(id, lines);
+    }
+    return lines;
+  }
 
   searchStops(name: string): Observable<Stop[]> {
     return this.api

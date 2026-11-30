@@ -35,6 +35,11 @@ export class MapService implements OnDestroy {
     private readonly highlightedStop = computed(() => this._selectedStop() ?? this.pinnedStop());
     private highlightMarker?: L.Marker;
 
+    // Arrêt survolé (après un court délai) et sa position en pixels dans la carte, pour la carte de survol
+    private readonly _hoveredStop = signal<{ stop: Stop; x: number; y: number } | null>(null);
+    readonly hoveredStop = this._hoveredStop.asReadonly();
+    private hoverTimer?: ReturnType<typeof setTimeout>;
+
     constructor() {
         // Anneau autour de l'arrêt cliqué : on voit tout de suite à quel point correspond la popup
         effect(() => this.renderHighlight(this.highlightedStop()));
@@ -208,6 +213,7 @@ export class MapService implements OnDestroy {
     }
 
     ngOnDestroy(): void {
+        clearTimeout(this.hoverTimer);
         this.map?.remove();
         this.map = undefined;
     }
@@ -338,7 +344,29 @@ export class MapService implements OnDestroy {
             this._selectedStop.set({ ...(e.layer.properties as Stop), lat: e.latlng.lat, lon: e.latlng.lng })
         );
 
+        // Survol « franc » : la carte de survol n'apparaît qu'après HOVER_DELAY_MS sans bouger de l'arrêt
+        stopsLayer.on('mouseover', (e: any) => {
+            this.clearHover();
+            const stop: Stop = { ...(e.layer.properties as Stop), lat: e.latlng.lat, lon: e.latlng.lng };
+            this.hoverTimer = setTimeout(() => {
+                if (!this.map) return;
+                const point = this.map.latLngToContainerPoint(e.latlng);
+                // Près d'un bord, la carte de survol (centrée sur l'arrêt) est ramenée à l'intérieur de la carte
+                const half = HOVER_CARD_MAX_WIDTH / 2 + 8;
+                const x = Math.min(Math.max(point.x, half), Math.max(half, this.map.getSize().x - half));
+                this._hoveredStop.set({ stop, x, y: point.y });
+            }, HOVER_DELAY_MS);
+        });
+        stopsLayer.on('mouseout', () => this.clearHover());
+        // La carte de survol est positionnée en pixels : elle disparaît dès que la carte bouge
+        this.map.on('movestart zoomstart', () => this.clearHover());
+
         stopsLayer.addTo(this.map);
+    }
+
+    private clearHover(): void {
+        clearTimeout(this.hoverTimer);
+        this._hoveredStop.set(null);
     }
 }
 
@@ -346,6 +374,11 @@ export class MapService implements OnDestroy {
 function hasLines(properties: { routes?: string }): boolean {
     return !!properties.routes && properties.routes !== '[]';
 }
+
+// Délai avant d'afficher la carte de survol d'un arrêt (évite les apparitions au simple passage de la souris)
+const HOVER_DELAY_MS = 300;
+// Doit correspondre au max-width de StopHoverCard
+const HOVER_CARD_MAX_WIDTH = 280;
 
 // En dessous, les pictogrammes se chevaucheraient : on garde les petits cercles
 const ICON_MIN_ZOOM = 15;

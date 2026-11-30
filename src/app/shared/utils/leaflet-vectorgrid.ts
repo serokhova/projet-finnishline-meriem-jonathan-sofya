@@ -23,6 +23,36 @@ L.Canvas.Tile.include({
   },
 });
 
+// Survol : même problème que le clic (Leaflet cherche l'objet survolé dans une liste que vectorgrid
+// ne remplit pas). On émet donc nous-mêmes 'mouseover' / 'mouseout' sur le point survolé,
+// avec `latlng` = position du point, et on affiche le curseur « main » au-dessus d'un arrêt.
+L.Canvas.Tile.include({
+  _onMouseMove(this: any, e: MouseEvent) {
+    if (!this._map || this._map.dragging.moving() || this._map._animatingZoom) return;
+
+    const point = this._map.mouseEventToLayerPoint(e).subtract(this.getOffset());
+    const hovered =
+      Object.values<any>(this._layers).find((layer) => layer.options.interactive && layer._containsPoint(point)) ?? null;
+    if (hovered === this._hoveredLayer) return;
+
+    this._handleMouseOut(e);
+    if (hovered) {
+      const latlng = this._map.layerPointToLatLng(hovered._point.add(this.getOffset()));
+      hovered.fire('mouseover', { latlng, originalEvent: e }, true);
+      this._hoveredLayer = hovered;
+      this._container.style.cursor = 'pointer';
+    }
+  },
+
+  _handleMouseOut(this: any, e: MouseEvent) {
+    if (this._hoveredLayer) {
+      this._hoveredLayer.fire('mouseout', { originalEvent: e }, true);
+      this._hoveredLayer = null;
+    }
+    this._container.style.cursor = '';
+  },
+});
+
 // Leaflet 1.9 : pendant un flyTo, les couches de tuiles passent _noPrune à true et ne le
 // remettent jamais à false. Les tuiles des anciens niveaux de zoom restent alors affichées,
 // agrandies ou réduites (gros cercles flous). On relance le nettoyage à la fin du mouvement.
