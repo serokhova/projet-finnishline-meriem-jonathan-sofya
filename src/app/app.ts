@@ -1,9 +1,9 @@
 import { AfterViewInit, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Map } from './services/map';
-import { Favorites } from './services/favorites';
-import { StopPopup } from './components/stop-popup/stop-popup';
-import { FavoritesPanel } from './components/favorites-panel/favorites-panel';
+import { Map } from './shared/services/map';
+import { Favorites } from './core/services/favorites';
+import { StopPopup } from './features/map/stop-popup/stop-popup';
+import { FavoritesPanel } from './features/map/favorites-panel/favorites-panel';
 
 @Component({
   imports: [RouterOutlet, StopPopup, FavoritesPanel],

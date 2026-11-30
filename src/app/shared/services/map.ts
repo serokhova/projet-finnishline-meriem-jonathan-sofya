@@ -1,7 +1,7 @@
 import { Service, signal } from '@angular/core';
 import L from '../utils/leaflet-vectorgrid';
-import { environment } from '../../environments/environment';
-import { Stop } from '../models/stop';
+import { environment } from '../../../environments/environment';
+import { Stop } from '../../core/models/stop';
 
 // Couleurs officielles HSL par mode de transport
 const STOP_COLORS: Record<string, string> = {

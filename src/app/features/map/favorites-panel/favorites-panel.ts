@@ -1,5 +1,5 @@
 import { Component, Input, output } from '@angular/core';
-import { Stop } from '../../models/stop';
+import { Stop } from '../../../core/models/stop';
 
 @Component({
   selector: 'app-favorites-panel',
