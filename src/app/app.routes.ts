@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { lineResolver } from './features/lines/line-resolver';
 
 // Toutes les pages sont chargées à la demande (lazy loading) dans la barre latérale
 export const routes: Routes = [
@@ -22,6 +23,17 @@ export const routes: Routes = [
     title: 'Departures · Finnish Line',
     loadComponent: () =>
       import('./features/stops/stop-departures/stop-departures').then((m) => m.StopDepartures),
+  },
+  {
+    path: 'lines',
+    title: 'Lines · Finnish Line',
+    loadComponent: () => import('./features/lines/line-search/line-search').then((m) => m.LineSearch),
+  },
+  {
+    path: 'lines/:id',
+    title: 'Line · Finnish Line',
+    resolve: { line: lineResolver },
+    loadComponent: () => import('./features/lines/line-detail/line-detail').then((m) => m.LineDetail),
   },
   {
     path: 'favorites',

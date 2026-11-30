@@ -17,6 +17,7 @@ export class Header {
   protected readonly navItems: NavItem[] = [
     { path: '/nearby', label: 'Nearby' },
     { path: '/stops', label: 'Stops' },
+    { path: '/lines', label: 'Lines' },
     { path: '/favorites', label: 'Favorites' },
   ];
 
