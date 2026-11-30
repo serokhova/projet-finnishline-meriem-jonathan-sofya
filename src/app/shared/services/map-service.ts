@@ -18,6 +18,10 @@ export class MapService implements OnDestroy {
     private userLatLng: L.LatLngTuple | null = null;
     private userMarker?: L.CircleMarker;
 
+    // Départ (A) et arrivée (B) d'un trajet ; conservés pour être redessinés si la carte est recréée
+    private endpoints: { from: LatLon | null; to: LatLon | null } = { from: null, to: null };
+    private endpointMarkers: L.Marker[] = [];
+
     // Tracé d'une ligne et de ses arrêts ; conservé pour être remis sur la carte si elle est recréée
     private lineLayer?: L.LayerGroup;
 
@@ -60,6 +64,7 @@ export class MapService implements OnDestroy {
         this.displayStops();
         this.lineLayer?.addTo(this.map);
         this.renderUserPosition();
+        this.renderEndpoints();
 
         return this.map;
     }
@@ -106,6 +111,24 @@ export class MapService implements OnDestroy {
             if (bounds.isValid() && size.x > 0 && size.y > 0) {
                 this.map.flyToBounds(bounds, { padding: [30, 30], duration: 0.8 });
             }
+        }
+    }
+
+    // Marqueurs A / B du calculateur d'itinéraire ; la carte se centre sur ceux qui sont connus
+    showEndpoints(from: LatLon | null, to: LatLon | null): void {
+        this.endpoints = { from, to };
+        this.renderEndpoints();
+
+        const points = [from, to].filter((point) => point !== null);
+        const size = this.map?.getSize();
+        // Même précaution que showLine : pas d'animation flyTo sur une carte sans taille
+        if (!this.map || !size?.x || !size.y || !points.length) return;
+
+        if (points.length === 1) {
+            this.map.flyTo([points[0].lat, points[0].lon], 15, { duration: 0.8 });
+        } else {
+            const bounds = L.latLngBounds(points.map((point): L.LatLngTuple => [point.lat, point.lon]));
+            this.map.flyToBounds(bounds, { padding: [50, 50], maxZoom: 16, duration: 0.8 });
         }
     }
 
@@ -157,6 +180,24 @@ export class MapService implements OnDestroy {
     ngOnDestroy(): void {
         this.map?.remove();
         this.map = undefined;
+    }
+
+    private renderEndpoints(): void {
+        this.endpointMarkers.forEach((marker) => marker.remove());
+        this.endpointMarkers = [];
+        if (!this.map) return;
+
+        const entries: [string, LatLon | null][] = [['A', this.endpoints.from], ['B', this.endpoints.to]];
+        for (const [letter, point] of entries) {
+            if (!point) continue;
+            const icon = L.divIcon({
+                className: 'endpoint-marker',
+                html: letter,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14],
+            });
+            this.endpointMarkers.push(L.marker([point.lat, point.lon], { icon, keyboard: false }).addTo(this.map));
+        }
     }
 
     private renderUserPosition(): void {

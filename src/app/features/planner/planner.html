@@ -1,0 +1,21 @@
+<h1 class="h4 mb-3">Plan a journey</h1>
+
+<div class="d-flex align-items-center gap-2">
+  <div class="flex-grow-1 d-flex flex-column gap-2">
+    <app-place-autocomplete inputId="planner-from" label="From" [allowCurrentPosition]="true" [(place)]="origin" />
+    <app-place-autocomplete inputId="planner-to" label="To" [allowCurrentPosition]="true" [(place)]="destination" />
+  </div>
+  <button
+    type="button"
+    class="btn btn-outline-secondary mt-4"
+    title="Swap departure and destination"
+    aria-label="Swap departure and destination"
+    (click)="swap()"
+  >
+    ⇅
+  </button>
+</div>
+
+@if (!origin() || !destination()) {
+  <p class="form-text mt-2">Choose a departure and a destination: type an address, a stop or a place, or use your position.</p>
+}

@@ -13,3 +13,17 @@
     opacity: 0.3;
   }
 }
+
+// Marqueurs A (départ) et B (arrivée) du calculateur d'itinéraire, dessinés par Leaflet hors des composants
+.endpoint-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #212529;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}

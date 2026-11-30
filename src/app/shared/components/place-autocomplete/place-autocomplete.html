@@ -1,0 +1,65 @@
+<label [for]="inputId()" class="form-label small mb-1">{{ label() }}</label>
+<input
+  [id]="inputId()"
+  type="text"
+  class="form-control"
+  role="combobox"
+  autocomplete="off"
+  aria-autocomplete="list"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="listboxId()"
+  [attr.aria-activedescendant]="activeIndex() >= 0 ? optionId(activeIndex()) : null"
+  [placeholder]="placeholder()"
+  [value]="text()"
+  (input)="onInput($any($event.target).value)"
+  (focus)="open.set(true)"
+  (blur)="close()"
+  (keydown)="onKeydown($event)"
+/>
+
+@if (place()?.kind === 'position' && place()?.detail) {
+  <!-- Rappelle où se trouve « My position » (ex. centre d'Helsinki en l'absence de GPS) -->
+  <div class="form-text mt-1">{{ place()?.detail }}</div>
+}
+
+@if (open() && (options().length || state().status !== 'idle')) {
+  <!-- mousedown annulé : le champ garde le focus, sinon le blur fermerait la liste avant le clic -->
+  <ul
+    [id]="listboxId()"
+    class="dropdown-menu show w-100 shadow-sm small"
+    role="listbox"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (option of options(); track $index; let i = $index) {
+      <li
+        [id]="optionId(i)"
+        class="dropdown-item d-flex gap-2 align-items-baseline"
+        role="option"
+        [class.active]="i === activeIndex()"
+        [attr.aria-selected]="i === activeIndex()"
+        (click)="select(option)"
+      >
+        <span aria-hidden="true">{{ option.kind === 'position' ? '◎' : option.kind === 'stop' ? '🚏' : '📍' }}</span>
+        <span class="text-truncate">
+          <span class="fw-semibold">{{ option.label }}</span>
+          @if (option.detail) {
+            <span class="d-block text-truncate opacity-75">{{ option.detail }}</span>
+          }
+        </span>
+      </li>
+    }
+    @switch (state().status) {
+      @case ('loading') {
+        <li class="dropdown-item-text text-body-secondary">Searching…</li>
+      }
+      @case ('error') {
+        <li class="dropdown-item-text text-danger">Suggestions are unavailable.</li>
+      }
+      @case ('done') {
+        @if (!state().places.length) {
+          <li class="dropdown-item-text text-body-secondary">No place matches “{{ text() }}”.</li>
+        }
+      }
+    }
+  </ul>
+}

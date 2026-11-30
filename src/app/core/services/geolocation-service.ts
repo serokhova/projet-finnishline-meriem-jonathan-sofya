@@ -1,6 +1,7 @@
 import { Service, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, tap } from 'rxjs';
 import { LatLon } from '../models/lat-lon';
+import { Place } from '../models/place';
 
 // gps : position réelle ; fallback : position par défaut ; manual : choisie par l'utilisateur
 export type PositionSource = 'gps' | 'fallback' | 'manual';
@@ -10,10 +11,6 @@ export interface UserPosition extends LatLon {
   source: PositionSource;
   label: string;
   fallbackReason?: FallbackReason;
-}
-
-export interface Place extends LatLon {
-  label: string;
 }
 
 // Lieux proposés pour choisir sa position à la main (démo hors d'Helsinki)
