@@ -1,3 +1,74 @@
-<h1 class="h4 mb-3">My favorites</h1>
+<h1 class="h4 mb-1">My favorites</h1>
+<p class="small text-body-secondary mb-3">Saved for this browser tab only: they are cleared when you close it.</p>
 
-<app-favorites-panel [stops]="favorites.stops()" (removed)="favorites.remove($event)" />
+@if (favorites.isEmpty()) {
+  <div class="card card-body small">
+    <p class="mb-2">You have no favorites yet. Use the ☆ button on a stop, a line or a journey to save it here.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a routerLink="/stops" class="btn btn-outline-primary btn-sm">Find a stop</a>
+      <a routerLink="/lines" class="btn btn-outline-primary btn-sm">Find a line</a>
+      <a routerLink="/planner" class="btn btn-outline-primary btn-sm">Plan a journey</a>
+    </div>
+  </div>
+} @else {
+  @if (favorites.stops.count()) {
+    <h2 class="h6 mt-3">Stops</h2>
+    <ul class="list-group">
+      @for (stop of favorites.stops.items(); track stop.gtfsId) {
+        <li class="list-group-item d-flex align-items-center gap-2 small">
+          <app-mode-badge [mode]="stop.type" />
+          <a class="flex-grow-1 text-reset" [routerLink]="['/stops', stop.gtfsId]">
+            {{ stop.name }}
+            @if (stop.code) {
+              <span class="text-body-secondary">({{ stop.code }})</span>
+            }
+          </a>
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            [attr.aria-label]="'Remove ' + stop.name + ' from favorites'"
+            (click)="favorites.stops.remove(stop.gtfsId)"
+          ></button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (favorites.lines.count()) {
+    <h2 class="h6 mt-3">Lines</h2>
+    <ul class="list-group">
+      @for (line of favorites.lines.items(); track line.gtfsId) {
+        <li class="list-group-item d-flex align-items-center gap-2 small">
+          <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+          <a class="flex-grow-1 text-reset" [routerLink]="['/lines', line.gtfsId]">{{ line.longName }}</a>
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            [attr.aria-label]="'Remove line ' + line.shortName + ' from favorites'"
+            (click)="favorites.lines.remove(line.gtfsId)"
+          ></button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (favorites.trips.count()) {
+    <h2 class="h6 mt-3">Journeys</h2>
+    <ul class="list-group">
+      @for (trip of favorites.trips.items(); track trip.id) {
+        <li class="list-group-item d-flex align-items-center gap-2 small">
+          <a class="flex-grow-1 text-reset" routerLink="/planner" [queryParams]="{ trip: trip.id }">
+            <span class="fw-semibold">{{ trip.origin.label }}</span> →
+            <span class="fw-semibold">{{ trip.destination.label }}</span>
+          </a>
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            [attr.aria-label]="'Remove journey ' + trip.origin.label + ' to ' + trip.destination.label + ' from favorites'"
+            (click)="favorites.trips.remove(trip.id)"
+          ></button>
+        </li>
+      }
+    </ul>
+  }
+}

@@ -18,6 +18,16 @@
 
 @if (!origin() || !destination()) {
   <p class="form-text mt-2">Choose a departure and a destination: type an address, a stop or a place, or use your position.</p>
+} @else {
+  <button
+    type="button"
+    class="btn btn-sm mt-2"
+    [class.btn-warning]="isTripFavorite()"
+    [class.btn-outline-warning]="!isTripFavorite()"
+    (click)="toggleTripFavorite()"
+  >
+    {{ isTripFavorite() ? '★ Saved to favorites' : '☆ Save this trip' }}
+  </button>
 }
 
 @switch (state().status) {

@@ -30,12 +30,12 @@
     <button
       type="button"
       class="btn btn-sm"
-      [class.btn-warning]="favorites.isFavorite(data.stop.gtfsId)"
-      [class.btn-outline-warning]="!favorites.isFavorite(data.stop.gtfsId)"
-      [attr.aria-label]="favorites.isFavorite(data.stop.gtfsId) ? 'Remove from favorites' : 'Add to favorites'"
-      (click)="favorites.toggle(data.stop)"
+      [class.btn-warning]="favorites.stops.has(data.stop.gtfsId)"
+      [class.btn-outline-warning]="!favorites.stops.has(data.stop.gtfsId)"
+      [attr.aria-label]="favorites.stops.has(data.stop.gtfsId) ? 'Remove from favorites' : 'Add to favorites'"
+      (click)="favorites.stops.toggle(data.stop)"
     >
-      {{ favorites.isFavorite(data.stop.gtfsId) ? '★' : '☆' }}
+      {{ favorites.stops.has(data.stop.gtfsId) ? '★' : '☆' }}
     </button>
   </div>
 

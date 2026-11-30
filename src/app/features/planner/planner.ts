@@ -1,10 +1,11 @@
-import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, Observable, of, startWith, Subject, switchMap } from 'rxjs';
 import { Itinerary, Leg } from '../../core/models/itinerary';
 import { Place } from '../../core/models/place';
+import { FavoritesService } from '../../core/services/favorites-service';
 import { GeolocationService } from '../../core/services/geolocation-service';
 import { PlannerService } from '../../core/services/planner-service';
 import { ModeBadge } from '../../shared/components/mode-badge/mode-badge';
@@ -36,12 +37,22 @@ export class Planner {
   private readonly mapService = inject(MapService);
   private readonly geo = inject(GeolocationService);
   private readonly plannerService = inject(PlannerService);
+  protected readonly favorites = inject(FavoritesService);
+
+  // Paramètre ?trip= : trajet favori à relancer (depuis la page des favoris)
+  readonly trip = input<string>();
 
   protected readonly delayThreshold = DELAY_THRESHOLD_S;
 
   // Départ : la position de l'utilisateur si elle est déjà connue
   protected readonly origin = signal<Place | null>(this.currentPosition());
   protected readonly destination = signal<Place | null>(null);
+
+  protected readonly isTripFavorite = computed(() => {
+    const origin = this.origin();
+    const destination = this.destination();
+    return !!origin && !!destination && this.favorites.trips.has(this.favorites.tripId(origin, destination));
+  });
 
   // « Search again » : relance la recherche avec l'heure actuelle
   private readonly refresh$ = new Subject<void>();
@@ -59,6 +70,14 @@ export class Planner {
   protected readonly selected = computed(() => this.state().itineraries[this.selectedIndex()]);
 
   constructor() {
+    effect(() => {
+      const id = this.trip();
+      const saved = id ? untracked(() => this.favorites.trips.find(id)) : undefined;
+      if (saved) {
+        this.origin.set(this.withCurrentPosition(saved.origin));
+        this.destination.set(this.withCurrentPosition(saved.destination));
+      }
+    });
     // Les points choisis s'affichent sur la carte (A et B), puis le trajet sélectionné
     effect(() => this.mapService.showEndpoints(this.origin(), this.destination()));
     effect(() => {
@@ -79,6 +98,14 @@ export class Planner {
     const origin = this.origin();
     this.origin.set(this.destination());
     this.destination.set(origin);
+  }
+
+  toggleTripFavorite(): void {
+    const origin = this.origin();
+    const destination = this.destination();
+    if (origin && destination) {
+      this.favorites.toggleTrip(origin, destination);
+    }
   }
 
   searchAgain(): void {
@@ -104,6 +131,11 @@ export class Planner {
       catchError(() => of<PlanState>({ status: 'error', itineraries: [], searchedAt: Date.now() })),
       startWith<PlanState>({ status: 'loading', itineraries: [], searchedAt: 0 })
     );
+  }
+
+  // « My position » enregistrée dans un favori : on reprend la position actuelle si elle est connue
+  private withCurrentPosition(place: Place): Place {
+    return place.kind === 'position' ? (this.currentPosition() ?? place) : place;
   }
 
   private currentPosition(): Place | null {

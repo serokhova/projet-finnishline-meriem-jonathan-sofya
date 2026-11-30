@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, effect, inject, input, linkedSignal } 
 import { RouterLink } from '@angular/router';
 import { LinePattern, LineWithPatterns } from '../../../core/models/line';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
+import { FavoritesService } from '../../../core/services/favorites-service';
 import { MapService } from '../../../shared/services/map-service';
 import { modeColor } from '../../../shared/constants/transport-modes';
 
@@ -12,6 +13,7 @@ import { modeColor } from '../../../shared/constants/transport-modes';
 })
 export class LineDetail {
   private readonly mapService = inject(MapService);
+  private readonly favorites = inject(FavoritesService);
 
   // Fournie par lineResolver (liaison des données de route aux inputs)
   readonly line = input.required<LineWithPatterns>();
@@ -34,6 +36,8 @@ export class LineDetail {
     this.directions().find((pattern) => pattern.directionId === this.directionId())
   );
 
+  protected readonly isFavorite = computed(() => this.favorites.lines.has(this.line().gtfsId));
+
   constructor() {
     // Le parcours du sens choisi est dessiné sur la carte, puis effacé en quittant la page
     effect(() => {
@@ -45,5 +49,11 @@ export class LineDetail {
       }
     });
     inject(DestroyRef).onDestroy(() => this.mapService.clearRoute());
+  }
+
+  // Seul le résumé de la ligne est mémorisé, pas ses itinéraires (trop volumineux pour le stockage)
+  toggleFavorite(): void {
+    const { gtfsId, shortName, longName, mode } = this.line();
+    this.favorites.lines.toggle({ gtfsId, shortName, longName, mode });
   }
 }

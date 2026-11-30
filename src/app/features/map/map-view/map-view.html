@@ -3,8 +3,8 @@
 @if (mapService.selectedStop(); as stop) {
   <app-stop-popup
     [stop]="stop"
-    [isFavorite]="favorites.isFavorite(stop.gtfsId)"
-    (favoriteToggled)="favorites.toggle(stop)"
+    [isFavorite]="favorites.stops.has(stop.gtfsId)"
+    (favoriteToggled)="favorites.stops.toggle(stop)"
     (closed)="mapService.clearSelectedStop()"
   />
 }
