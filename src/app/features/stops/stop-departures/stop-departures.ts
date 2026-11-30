@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -50,6 +50,11 @@ export class StopDepartures {
 
   protected readonly delayThreshold = DELAY_THRESHOLD_S;
   protected readonly refreshSeconds = REFRESH_MS / 1000;
+
+  constructor() {
+    // L'arrêt reste mis en évidence sur la carte tant que son tableau est affiché
+    inject(DestroyRef).onDestroy(() => this.mapService.pinStop(null));
+  }
 
   // Changement d'arrêt (paramètre :id) → nouveau cycle de rafraîchissement toutes les 30 s
   protected readonly state = toSignal(

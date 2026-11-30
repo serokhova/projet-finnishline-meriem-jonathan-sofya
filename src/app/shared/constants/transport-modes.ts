@@ -36,3 +36,8 @@ export function modeLabel(mode?: string): string {
 export function modeIcon(mode?: string): string | null {
   return isTransportMode(mode) ? `transport/${mode.toLowerCase()}.svg` : null;
 }
+
+// Pictogrammes des arrêts sur la carte (rond de la couleur du mode, servis depuis public/stop-icons/)
+export function modeStopIcon(mode?: string): string | null {
+  return isTransportMode(mode) ? `stop-icons/${mode.toLowerCase()}.svg` : null;
+}

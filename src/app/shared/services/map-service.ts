@@ -1,10 +1,10 @@
-import { OnDestroy, Service, signal } from '@angular/core';
+import { computed, effect, OnDestroy, Service, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import L from '../utils/leaflet-vectorgrid';
 import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
 import { LatLon } from '../../core/models/lat-lon';
-import { modeColor } from '../constants/transport-modes';
+import { modeColor, modeStopIcon } from '../constants/transport-modes';
 import { HSL_AREA } from '../constants/hsl-area';
 
 // Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
@@ -30,8 +30,22 @@ export class MapService implements OnDestroy {
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
 
+    // Arrêt dont le tableau des départs est affiché : reste mis en évidence une fois la popup fermée
+    private readonly pinnedStop = signal<Stop | null>(null);
+    private readonly highlightedStop = computed(() => this._selectedStop() ?? this.pinnedStop());
+    private highlightMarker?: L.Marker;
+
+    constructor() {
+        // Anneau autour de l'arrêt cliqué : on voit tout de suite à quel point correspond la popup
+        effect(() => this.renderHighlight(this.highlightedStop()));
+    }
+
     clearSelectedStop(): void {
         this._selectedStop.set(null);
+    }
+
+    pinStop(stop: Stop | null): void {
+        this.pinnedStop.set(stop);
     }
 
     // Centre la carte sur un arrêt (ex. résultat de recherche) et l'affiche dans la popup.
@@ -42,6 +56,8 @@ export class MapService implements OnDestroy {
         }
         if (select) {
             this._selectedStop.set(stop);
+        } else {
+            this.pinnedStop.set(stop);
         }
     }
 
@@ -74,6 +90,9 @@ export class MapService implements OnDestroy {
         this.routeLayer?.addTo(this.map);
         this.renderUserPosition();
         this.renderEndpoints();
+        this.renderHighlight(this.highlightedStop());
+        // La taille de l'anneau suit celle des arrêts (cercles en vue d'ensemble, pictogrammes de près)
+        this.map.on('zoomend', () => this.renderHighlight(this.highlightedStop()));
 
         return this.map;
     }
@@ -230,6 +249,26 @@ export class MapService implements OnDestroy {
         }
     }
 
+    private renderHighlight(stop: Stop | null): void {
+        this.highlightMarker?.remove();
+        this.highlightMarker = undefined;
+        if (!this.map || !stop || stop.lat == null || stop.lon == null) return;
+
+        const size = highlightSize(this.map.getZoom());
+        const icon = L.divIcon({
+            className: 'stop-highlight',
+            html: '<span></span>',
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+        });
+        this.highlightMarker = L.marker([stop.lat, stop.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 })
+            .addTo(this.map);
+        // Couleur du mode et épaisseur de l'anneau, lues par la feuille de style globale
+        const element = this.highlightMarker.getElement();
+        element?.style.setProperty('--stop-color', modeColor(stop.type));
+        element?.style.setProperty('--ring-width', `${size >= 30 ? 4 : size >= 20 ? 3 : 2}px`);
+    }
+
     private renderUserPosition(): void {
         this.userMarker?.remove();
         this.userMarker = undefined;
@@ -249,19 +288,25 @@ export class MapService implements OnDestroy {
     private displayStops(): void {
         if (!this.map) return;
 
+        // Vue d'ensemble : petits cercles colorés ; de près (zoom ≥ 15) : pictogramme du mode, comme sur les poteaux HSL.
         // Les tuiles contiennent aussi des points sans aucune ligne (ex. quais saisonniers « HSLlautta »
         // de Kauppatori) : ils ne mènent à aucun départ, on ne les dessine pas (style vide = rien affiché).
-        const stopStyle = (properties: { type?: string; routes?: string }, radius = 4) =>
-            hasLines(properties)
-                ? {
-                      radius,
-                      weight: 2,
-                      color: modeColor(properties.type),
-                      fill: true,
-                      fillColor: '#fff',
-                      fillOpacity: 1,
-                  }
-                : [];
+        const stopStyle = (properties: { type?: string; routes?: string }, zoom: number, station: boolean) => {
+            if (!hasLines(properties)) return [];
+
+            const iconUrl = modeStopIcon(properties.type);
+            if (iconUrl && zoom >= ICON_MIN_ZOOM) {
+                return { icon: stopIcon(iconUrl, station ? 30 : 22) };
+            }
+            return {
+                radius: station ? 6 : 4,
+                weight: 2,
+                color: modeColor(properties.type),
+                fill: true,
+                fillColor: '#fff',
+                fillOpacity: 1,
+            };
+        };
 
         const stopsLayer = L.vectorGrid.protobuf(
             `${this.apiStopsUrl}/{z}/{x}/{y}.pbf?digitransit-subscription-key=${environment.digitransitSubscriptionKey}`,
@@ -272,13 +317,16 @@ export class MapService implements OnDestroy {
                 maxZoom: 19,
                 getFeatureId: (feature) => feature.properties.gtfsId,
                 vectorTileLayerStyles: {
-                    stops: (properties: any) => stopStyle(properties),
-                    stations: (properties: any) => stopStyle(properties, 6),
+                    stops: (properties: any, zoom: number) => stopStyle(properties, zoom, false),
+                    stations: (properties: any, zoom: number) => stopStyle(properties, zoom, true),
                 } as any,
             }
         );
 
-        stopsLayer.on('click', (e: any) => this._selectedStop.set(e.layer.properties as Stop));
+        // Les propriétés des tuiles n'ont pas de coordonnées : on prend la position du point cliqué
+        stopsLayer.on('click', (e: any) =>
+            this._selectedStop.set({ ...(e.layer.properties as Stop), lat: e.latlng.lat, lon: e.latlng.lng })
+        );
 
         stopsLayer.addTo(this.map);
     }
@@ -287,4 +335,28 @@ export class MapService implements OnDestroy {
 // `routes` est une liste JSON (« [] » quand aucune ligne ne dessert le point)
 function hasLines(properties: { routes?: string }): boolean {
     return !!properties.routes && properties.routes !== '[]';
+}
+
+// En dessous, les pictogrammes se chevaucheraient : on garde les petits cercles
+const ICON_MIN_ZOOM = 15;
+
+// Diamètre de l'anneau de sélection : juste un peu plus grand que l'arrêt dessiné à ce niveau de zoom
+function highlightSize(zoom: number): number {
+    if (zoom >= 17) return 40;
+    if (zoom >= ICON_MIN_ZOOM) return 32;
+    if (zoom >= 13) return 18;
+    return 14;
+}
+
+// Une icône Leaflet par pictogramme et par taille, réutilisée par toutes les tuiles
+const stopIcons = new Map<string, L.Icon>();
+
+function stopIcon(url: string, size: number): L.Icon {
+    const key = `${url}@${size}`;
+    let icon = stopIcons.get(key);
+    if (!icon) {
+        icon = L.icon({ iconUrl: url, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+        stopIcons.set(key, icon);
+    }
+    return icon;
 }

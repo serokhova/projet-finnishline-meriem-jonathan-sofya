@@ -94,3 +94,21 @@ $hsl-blue-rgb: 0, 122, 201;
   font-weight: 700;
   font-size: 0.85rem;
 }
+
+// Anneau pulsant autour de l'arrêt sélectionné sur la carte (couleur du mode passée par --stop-color)
+.stop-highlight span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: var(--ring-width, 4px) solid var(--stop-color, #{$hsl-blue});
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 35%);
+  box-shadow: 0 0 0 2px #fff, 0 1px 6px rgb(0 0 0 / 35%);
+  animation: stop-highlight-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes stop-highlight-pulse {
+  50% {
+    transform: scale(1.15);
+  }
+}

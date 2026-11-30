@@ -5,6 +5,7 @@ import 'leaflet.vectorgrid';
 // (L.DomEvent.fakeStop supprimé, getLatLng() vide sur les points des tuiles).
 // On redéfinit donc le clic des tuiles canvas pour émettre 'click' directement
 // sur l'objet cliqué ; l'événement remonte ensuite jusqu'à la couche vectorGrid.
+// `latlng` est la position du point (arrêt) et non celle du clic, qui peut tomber à côté du pictogramme.
 L.Canvas.Tile.include({
   _onClick(this: any, e: MouseEvent) {
     if (e.type !== 'click') return;
@@ -16,7 +17,8 @@ L.Canvas.Tile.include({
 
     if (clicked) {
       L.DomEvent.stopPropagation(e);
-      clicked.fire('click', { latlng: this._map.mouseEventToLatLng(e), originalEvent: e }, true);
+      const latlng = this._map.layerPointToLatLng(clicked._point.add(this.getOffset()));
+      clicked.fire('click', { latlng, originalEvent: e }, true);
     }
   },
 });
@@ -32,6 +34,26 @@ L.GridLayer.include({
       this._noPrune = false;
       this._pruneTiles();
     }
+  },
+});
+
+// Les tuiles canvas de vectorgrid font 256 × 256 pixels physiques : sur un écran haute densité
+// (Retina, devicePixelRatio 2) le navigateur les étire et tout ce qui y est dessiné devient flou.
+// On agrandit le canvas d'autant et on met le contexte à l'échelle : le dessin reste en pixels CSS.
+const originalTileInitialize = (L.Canvas as any).Tile.prototype.initialize;
+(L.Canvas as any).Tile.include({
+  initialize(this: any, tileCoord: L.Point, tileSize: L.Point, options: unknown) {
+    originalTileInitialize.call(this, tileCoord, tileSize, options);
+
+    const ratio = window.devicePixelRatio || 1;
+    if (ratio === 1) return;
+
+    const canvas: HTMLCanvasElement = this._container;
+    canvas.width = tileSize.x * ratio;
+    canvas.height = tileSize.y * ratio;
+    canvas.style.width = `${tileSize.x}px`;
+    canvas.style.height = `${tileSize.y}px`;
+    this._ctx.scale(ratio, ratio);
   },
 });
 
