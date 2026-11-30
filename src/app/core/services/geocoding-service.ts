@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { forkJoin, map, Observable } from 'rxjs';
 import { LatLon } from '../models/lat-lon';
 import { Place, PlaceKind } from '../models/place';
+import { HSL_AREA } from '../../shared/constants/hsl-area';
 
 // API REST de géocodage Digitransit (Pelias) ; la clé est ajoutée par digitransitKeyInterceptor
 const AUTOCOMPLETE_URL = 'https://api.digitransit.fi/geocoding/v1/autocomplete';
@@ -10,12 +11,12 @@ const MAX_RESULTS = 8;
 // Arrêts et gares proposés en tête de liste, avant les adresses et lieux
 const MAX_STOPS = 3;
 
-// Résultats limités à la région HSL (même zone que GeolocationService)
+// Résultats limités à la région HSL
 const HSL_AREA_PARAMS = {
-  'boundary.rect.min_lat': 59.9,
-  'boundary.rect.max_lat': 60.5,
-  'boundary.rect.min_lon': 24.3,
-  'boundary.rect.max_lon': 25.5,
+  'boundary.rect.min_lat': HSL_AREA.minLat,
+  'boundary.rect.max_lat': HSL_AREA.maxLat,
+  'boundary.rect.min_lon': HSL_AREA.minLon,
+  'boundary.rect.max_lon': HSL_AREA.maxLon,
 };
 
 // Deux recherches séparées : mélangés, les arrêts HSL sont noyés parmi les commerces (« kamp » → « kampaamo »)

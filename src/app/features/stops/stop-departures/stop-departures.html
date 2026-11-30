@@ -48,7 +48,12 @@
     }
   </p>
 
-  @if (data.departures.length === 0) {
+  @if (data.dropOffOnly) {
+    <div class="alert alert-info small">
+      Arrival platform only: vehicles end their trip here and do not pick up passengers. Look for departures from
+      the other platforms of {{ data.stop.name }}.
+    </div>
+  } @else if (data.departures.length === 0) {
     <p class="text-body-secondary small">No upcoming departures from this stop.</p>
   } @else {
     <table class="table table-sm align-middle mb-0">

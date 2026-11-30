@@ -28,6 +28,9 @@ const SEARCH_STOPS_QUERY = `
   query SearchStops($name: String!) {
     stops(name: $name) {
       ...StopFields
+      routes {
+        gtfsId
+      }
     }
   }
   ${STOP_FIELDS}
@@ -53,13 +56,26 @@ const STOPTIME_FIELDS = `
   }
 `;
 
+// Un identifiant de la carte peut désigner un quai (stop) ou une gare regroupant plusieurs quais (station) :
+// on interroge les deux, un seul répond.
+// `passages` inclut les arrivées : il permet de reconnaître un quai où l'on ne fait que descendre.
 const STOP_DEPARTURES_QUERY = `
   query StopDepartures($id: String!, $count: Int!) {
     stop(id: $id) {
-      ...StopFields
-      stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
-        ...StoptimeFields
-      }
+      ...BoardFields
+    }
+    station(id: $id) {
+      ...BoardFields
+    }
+  }
+
+  fragment BoardFields on Stop {
+    ...StopFields
+    stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
+      ...StoptimeFields
+    }
+    passages: stoptimesWithoutPatterns(numberOfDepartures: 1, timeRange: 86400) {
+      pickupType
     }
   }
   ${STOP_FIELDS}
@@ -69,10 +85,17 @@ const STOP_DEPARTURES_QUERY = `
 const STOPS_DEPARTURES_QUERY = `
   query StopsDepartures($ids: [String!]!, $count: Int!) {
     stops(ids: $ids) {
-      gtfsId
-      stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
-        ...StoptimeFields
-      }
+      ...NextDepartures
+    }
+    stations(ids: $ids) {
+      ...NextDepartures
+    }
+  }
+
+  fragment NextDepartures on Stop {
+    gtfsId
+    stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
+      ...StoptimeFields
     }
   }
   ${STOPTIME_FIELDS}
@@ -136,7 +159,12 @@ export interface NearbyStop {
 export interface StopWithDepartures {
   stop: Stop;
   departures: Departure[];
+  // Quai de descente uniquement (ex. terminus Elielinaukio, quai 20) : des véhicules y arrivent mais n'en partent pas
+  dropOffOnly: boolean;
 }
+
+type BoardDto = StopDto & { stoptimesWithoutPatterns: StoptimeDto[]; passages: { pickupType: string | null }[] };
+type NextDeparturesDto = { gtfsId: string; stoptimesWithoutPatterns: StoptimeDto[] } | null;
 
 @Service()
 export class StopsService {
@@ -144,8 +172,13 @@ export class StopsService {
 
   searchStops(name: string): Observable<Stop[]> {
     return this.api
-      .query<{ stops: StopDto[] }>(SEARCH_STOPS_QUERY, { name })
-      .pipe(map(({ stops }) => sortByRelevance(stops.map(toStop), name).slice(0, MAX_RESULTS)));
+      .query<{ stops: (StopDto & { routes: { gtfsId: string }[] })[] }>(SEARCH_STOPS_QUERY, { name })
+      .pipe(
+        map(({ stops }) =>
+          // Un arrêt qu'aucune ligne ne dessert (quai saisonnier, ancien arrêt) n'a aucun départ à montrer
+          sortByRelevance(stops.filter((stop) => stop.routes.length).map(toStop), name).slice(0, MAX_RESULTS)
+        )
+      );
   }
 
   // Arrêts autour d'une position, du plus proche au plus éloigné, avec les lignes qui les desservent
@@ -160,6 +193,7 @@ export class StopsService {
       .pipe(
         map(({ stopsByRadius }) =>
           stopsByRadius.edges
+            .filter(({ node }) => node.stop.routes.length)
             .map(({ node }) => ({ stop: toStop(node.stop), distance: node.distance, lines: sortLines(node.stop.routes) }))
             .sort((a, b) => a.distance - b.distance)
         )
@@ -169,14 +203,11 @@ export class StopsService {
   // Prochains départs de plusieurs arrêts en une seule requête, indexés par identifiant d'arrêt
   getNextDepartures(ids: string[], count: number): Observable<Map<string, Departure[]>> {
     return this.api
-      .query<{ stops: ({ gtfsId: string; stoptimesWithoutPatterns: StoptimeDto[] } | null)[] }>(
-        STOPS_DEPARTURES_QUERY,
-        { ids, count }
-      )
+      .query<{ stops: NextDeparturesDto[]; stations: NextDeparturesDto[] }>(STOPS_DEPARTURES_QUERY, { ids, count })
       .pipe(
-        map(({ stops }) => {
+        map(({ stops, stations }) => {
           const departures = new Map<string, Departure[]>();
-          for (const stop of stops) {
+          for (const stop of [...stops, ...stations]) {
             // null : arrêt supprimé depuis son ajout aux favoris
             if (stop) departures.set(stop.gtfsId, stop.stoptimesWithoutPatterns.map(toDeparture));
           }
@@ -185,17 +216,27 @@ export class StopsService {
       );
   }
 
-  // null si l'arrêt n'existe pas
+  // null si l'identifiant ne correspond ni à un quai ni à une gare
   getDepartures(id: string): Observable<StopWithDepartures | null> {
     return this.api
-      .query<{ stop: (StopDto & { stoptimesWithoutPatterns: StoptimeDto[] }) | null }>(STOP_DEPARTURES_QUERY, {
+      .query<{ stop: BoardDto | null; station: BoardDto | null }>(STOP_DEPARTURES_QUERY, {
         id,
         count: DEPARTURES_COUNT,
       })
       .pipe(
-        map(({ stop }) =>
-          stop ? { stop: toStop(stop), departures: stop.stoptimesWithoutPatterns.map(toDeparture) } : null
-        )
+        map(({ stop, station }) => {
+          const board = stop ?? station;
+          if (!board) return null;
+          const departures = board.stoptimesWithoutPatterns.map(toDeparture);
+          return {
+            stop: toStop(board),
+            departures,
+            dropOffOnly:
+              departures.length === 0 &&
+              board.passages.length > 0 &&
+              board.passages.every((passage) => passage.pickupType === 'NONE'),
+          };
+        })
       );
   }
 }

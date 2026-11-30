@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
 import { LatLon } from '../../core/models/lat-lon';
 import { modeColor } from '../constants/transport-modes';
+import { HSL_AREA } from '../constants/hsl-area';
 
 // Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
 // La carte Leaflet est détruite avec ce composant.
@@ -47,7 +48,15 @@ export class MapService implements OnDestroy {
     displayMap(elementId: string, center: L.LatLngExpression = [60.1699, 24.9384], zoom = 13): L.Map {
         this.map?.remove();
 
-        this.map = L.map(elementId).setView(center, zoom);
+        // La carte ne sort pas de la région HSL : au-delà, l'API n'a ni arrêts ni itinéraires
+        this.map = L.map(elementId, {
+            maxBounds: [
+                [HSL_AREA.minLat, HSL_AREA.minLon],
+                [HSL_AREA.maxLat, HSL_AREA.maxLon],
+            ],
+            maxBoundsViscosity: 1,
+            minZoom: 10,
+        }).setView(center, zoom);
 
         L.tileLayer(
             `${this.apiMapUrl}/{z}/{x}/{y}{r}.png?digitransit-subscription-key=${environment.digitransitSubscriptionKey}`,
@@ -240,14 +249,19 @@ export class MapService implements OnDestroy {
     private displayStops(): void {
         if (!this.map) return;
 
-        const stopStyle = (properties: { type?: string }): L.CircleMarkerOptions => ({
-            radius: 4,
-            weight: 2,
-            color: modeColor(properties.type),
-            fill: true,
-            fillColor: '#fff',
-            fillOpacity: 1,
-        });
+        // Les tuiles contiennent aussi des points sans aucune ligne (ex. quais saisonniers « HSLlautta »
+        // de Kauppatori) : ils ne mènent à aucun départ, on ne les dessine pas (style vide = rien affiché).
+        const stopStyle = (properties: { type?: string; routes?: string }, radius = 4) =>
+            hasLines(properties)
+                ? {
+                      radius,
+                      weight: 2,
+                      color: modeColor(properties.type),
+                      fill: true,
+                      fillColor: '#fff',
+                      fillOpacity: 1,
+                  }
+                : [];
 
         const stopsLayer = L.vectorGrid.protobuf(
             `${this.apiStopsUrl}/{z}/{x}/{y}.pbf?digitransit-subscription-key=${environment.digitransitSubscriptionKey}`,
@@ -258,9 +272,9 @@ export class MapService implements OnDestroy {
                 maxZoom: 19,
                 getFeatureId: (feature) => feature.properties.gtfsId,
                 vectorTileLayerStyles: {
-                    stops: stopStyle,
-                    stations: (properties) => ({ ...stopStyle(properties), radius: 6 }),
-                },
+                    stops: (properties: any) => stopStyle(properties),
+                    stations: (properties: any) => stopStyle(properties, 6),
+                } as any,
             }
         );
 
@@ -268,4 +282,9 @@ export class MapService implements OnDestroy {
 
         stopsLayer.addTo(this.map);
     }
+}
+
+// `routes` est une liste JSON (« [] » quand aucune ligne ne dessert le point)
+function hasLines(properties: { routes?: string }): boolean {
+    return !!properties.routes && properties.routes !== '[]';
 }

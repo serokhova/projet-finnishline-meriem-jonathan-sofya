@@ -2,6 +2,7 @@ import { Service, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, tap } from 'rxjs';
 import { LatLon } from '../models/lat-lon';
 import { Place } from '../models/place';
+import { isInHslArea } from '../../shared/constants/hsl-area';
 
 // gps : position réelle ; fallback : position par défaut ; manual : choisie par l'utilisateur
 export type PositionSource = 'gps' | 'fallback' | 'manual';
@@ -24,9 +25,6 @@ export const HELSINKI_PLACES: Place[] = [
 
 const DEFAULT_PLACE = HELSINKI_PLACES[0];
 
-// Zone desservie par HSL (approximation rectangulaire de la région d'Helsinki)
-const HSL_AREA = { minLat: 59.9, maxLat: 60.5, minLon: 24.3, maxLon: 25.5 };
-
 const GEOLOCATION_OPTIONS: PositionOptions = { timeout: 10_000, maximumAge: 60_000 };
 
 // Position de l'utilisateur partagée par toute l'application (arrêts à proximité, itinéraire…).
@@ -45,7 +43,7 @@ export class GeolocationService {
 
     return currentPosition().pipe(
       map(({ coords }) =>
-        isInHslArea(coords.latitude, coords.longitude)
+        isInHslArea({ lat: coords.latitude, lon: coords.longitude })
           ? { lat: coords.latitude, lon: coords.longitude, source: 'gps' as const, label: 'Your location' }
           : fallback('outside-area')
       ),
@@ -75,10 +73,6 @@ function currentPosition(): Observable<GeolocationPosition> {
       GEOLOCATION_OPTIONS
     );
   });
-}
-
-function isInHslArea(lat: number, lon: number): boolean {
-  return lat >= HSL_AREA.minLat && lat <= HSL_AREA.maxLat && lon >= HSL_AREA.minLon && lon <= HSL_AREA.maxLon;
 }
 
 function isPermissionDenied(error: unknown): boolean {
