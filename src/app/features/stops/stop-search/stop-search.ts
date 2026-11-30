@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { Stop } from '../../../core/models/stop';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
-import { StopsService } from '../stops-service';
+import { StopsService } from '../../../core/services/stops-service';
 
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 300;

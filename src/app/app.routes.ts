@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home').then((m) => m.Home),
   },
   {
+    path: 'nearby',
+    title: 'Nearby stops · Finnish Line',
+    loadComponent: () => import('./features/nearby/nearby-stops').then((m) => m.NearbyStops),
+  },
+  {
     path: 'stops',
     title: 'Stops · Finnish Line',
     loadComponent: () => import('./features/stops/stop-search/stop-search').then((m) => m.StopSearch),

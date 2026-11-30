@@ -1,0 +1,72 @@
+<h1 class="h4 mb-3">Stops near you</h1>
+
+<app-position-picker />
+
+<div class="d-flex align-items-center gap-2 mt-3 mb-2 small">
+  <span class="text-body-secondary">Within</span>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Search radius">
+    @for (option of radiusOptions; track option) {
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="radius() === option"
+        [class.btn-outline-primary]="radius() !== option"
+        [attr.aria-pressed]="radius() === option"
+        (click)="radius.set(option)"
+      >
+        {{ option < 1000 ? option + ' m' : option / 1000 + ' km' }}
+      </button>
+    }
+  </div>
+</div>
+
+@switch (state().status) {
+  @case ('waiting') {
+    <p class="text-body-secondary small">Waiting for your position…</p>
+  }
+  @case ('loading') {
+    <div class="d-flex align-items-center gap-2 text-body-secondary small">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Looking for stops around you…
+    </div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger small mb-0">Nearby stops could not be loaded. Please try again.</div>
+  }
+  @case ('done') {
+    @if (state().stops.length === 0) {
+      <p class="text-body-secondary small">No stop within {{ radius() }} m. Try a larger radius.</p>
+    } @else {
+      <div class="list-group">
+        @for (nearby of state().stops; track nearby.stop.gtfsId) {
+          <a class="list-group-item list-group-item-action" [routerLink]="['/stops', nearby.stop.gtfsId]">
+            <div class="d-flex align-items-center gap-2">
+              <app-mode-badge [mode]="nearby.stop.type" />
+              <span class="flex-grow-1">
+                <span class="fw-semibold">{{ nearby.stop.name }}</span>
+                @if (nearby.stop.platform) {
+                  <span class="text-body-secondary small"> · platform {{ nearby.stop.platform }}</span>
+                }
+              </span>
+              <span class="small text-body-secondary text-nowrap">{{ nearby.distance }} m</span>
+            </div>
+
+            @if (nearby.lines.length) {
+              <div class="d-flex flex-wrap gap-1 mt-2" aria-label="Lines serving this stop">
+                @for (line of nearby.lines.slice(0, maxLines); track line.gtfsId) {
+                  <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+                }
+                @if (nearby.lines.length > maxLines) {
+                  <span class="badge text-bg-light border align-self-center">+{{ nearby.lines.length - maxLines }}</span>
+                }
+              </div>
+            }
+          </a>
+        }
+      </div>
+      @if (state().stops.length === maxStops) {
+        <p class="form-text">Showing the {{ maxStops }} closest stops.</p>
+      }
+    }
+  }
+}

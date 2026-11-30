@@ -21,7 +21,7 @@ import { MapService } from '../../../shared/services/map-service';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
 import { DepartureTimePipe } from '../../../shared/pipes/departure-time-pipe';
 import { HelsinkiTimePipe } from '../../../shared/pipes/helsinki-time-pipe';
-import { StopWithDepartures, StopsService } from '../stops-service';
+import { StopWithDepartures, StopsService } from '../../../core/services/stops-service';
 
 const REFRESH_MS = 30_000;
 // En dessous d'une minute, le retard n'est pas signalé (comme sur les panneaux HSL)

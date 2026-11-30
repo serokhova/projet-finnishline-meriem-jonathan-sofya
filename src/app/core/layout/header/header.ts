@@ -15,6 +15,7 @@ interface NavItem {
 export class Header {
   // Chaque fonctionnalité ajoute son entrée ici en même temps que sa route
   protected readonly navItems: NavItem[] = [
+    { path: '/nearby', label: 'Nearby' },
     { path: '/stops', label: 'Stops' },
     { path: '/favorites', label: 'Favorites' },
   ];

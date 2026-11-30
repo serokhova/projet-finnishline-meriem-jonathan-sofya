@@ -1,11 +1,14 @@
 import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { DigitransitApi } from '../../core/api/digitransit-api';
-import { Departure } from '../../core/models/departure';
-import { Stop } from '../../core/models/stop';
+import { DigitransitApi } from '../api/digitransit-api';
+import { Departure } from '../models/departure';
+import { LatLon } from '../models/lat-lon';
+import { LineSummary } from '../models/line';
+import { Stop } from '../models/stop';
 
 const MAX_RESULTS = 25;
 const DEPARTURES_COUNT = 15;
+export const NEARBY_MAX_STOPS = 30;
 
 // Champs d'un arrêt communs à toutes les requêtes
 const STOP_FIELDS = `
@@ -55,6 +58,27 @@ const STOP_DEPARTURES_QUERY = `
   ${STOP_FIELDS}
 `;
 
+const NEARBY_STOPS_QUERY = `
+  query NearbyStops($lat: Float!, $lon: Float!, $radius: Int!, $first: Int!) {
+    stopsByRadius(lat: $lat, lon: $lon, radius: $radius, first: $first) {
+      edges {
+        node {
+          distance
+          stop {
+            ...StopFields
+            routes {
+              gtfsId
+              shortName
+              mode
+            }
+          }
+        }
+      }
+    }
+  }
+  ${STOP_FIELDS}
+`;
+
 // Réponses brutes de l'API, converties en modèles de l'application
 interface StopDto {
   gtfsId: string;
@@ -78,6 +102,17 @@ interface StoptimeDto {
   trip: { gtfsId: string; route: { shortName: string; mode: string } };
 }
 
+interface NearbyEdgeDto {
+  node: { distance: number; stop: StopDto & { routes: LineSummary[] } };
+}
+
+export interface NearbyStop {
+  stop: Stop;
+  // distance à pied en mètres
+  distance: number;
+  lines: LineSummary[];
+}
+
 export interface StopWithDepartures {
   stop: Stop;
   departures: Departure[];
@@ -91,6 +126,24 @@ export class StopsService {
     return this.api
       .query<{ stops: StopDto[] }>(SEARCH_STOPS_QUERY, { name })
       .pipe(map(({ stops }) => sortByRelevance(stops.map(toStop), name).slice(0, MAX_RESULTS)));
+  }
+
+  // Arrêts autour d'une position, du plus proche au plus éloigné, avec les lignes qui les desservent
+  getNearbyStops(position: LatLon, radius: number): Observable<NearbyStop[]> {
+    return this.api
+      .query<{ stopsByRadius: { edges: NearbyEdgeDto[] } }>(NEARBY_STOPS_QUERY, {
+        lat: position.lat,
+        lon: position.lon,
+        radius,
+        first: NEARBY_MAX_STOPS,
+      })
+      .pipe(
+        map(({ stopsByRadius }) =>
+          stopsByRadius.edges
+            .map(({ node }) => ({ stop: toStop(node.stop), distance: node.distance, lines: sortLines(node.stop.routes) }))
+            .sort((a, b) => a.distance - b.distance)
+        )
+      );
   }
 
   // null si l'arrêt n'existe pas
@@ -134,6 +187,13 @@ function toDeparture(dto: StoptimeDto): Departure {
     realtime: dto.realtime,
     canceled: dto.realtimeState === 'CANCELED',
   };
+}
+
+// Ordre naturel des numéros de ligne : 2, 7, 9, 9N, 11, 13H, 500…
+const LINE_ORDER = new Intl.Collator('en', { numeric: true });
+
+function sortLines(lines: LineSummary[]): LineSummary[] {
+  return [...lines].sort((a, b) => LINE_ORDER.compare(a.shortName, b.shortName));
 }
 
 // Les arrêts dont le nom commence par la recherche passent en premier, puis ordre alphabétique
