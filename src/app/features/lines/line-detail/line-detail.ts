@@ -41,9 +41,9 @@ export class LineDetail {
       if (pattern) {
         this.mapService.showLine(pattern.geometry, pattern.stops, modeColor(this.line().mode));
       } else {
-        this.mapService.clearLine();
+        this.mapService.clearRoute();
       }
     });
-    inject(DestroyRef).onDestroy(() => this.mapService.clearLine());
+    inject(DestroyRef).onDestroy(() => this.mapService.clearRoute());
   }
 }

@@ -19,3 +19,117 @@
 @if (!origin() || !destination()) {
   <p class="form-text mt-2">Choose a departure and a destination: type an address, a stop or a place, or use your position.</p>
 }
+
+@switch (state().status) {
+  @case ('loading') {
+    <div class="d-flex align-items-center gap-2 text-body-secondary small mt-3">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Looking for journeys…
+    </div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger small mt-3 mb-0">
+      No journey could be planned between these places.
+      <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="searchAgain()">Try again</button>
+    </div>
+  }
+  @case ('done') {
+    <div class="d-flex align-items-baseline mt-3 mb-2 small text-body-secondary">
+      <span class="flex-grow-1">Leaving now · searched at {{ state().searchedAt | helsinkiTime }} (Helsinki time)</span>
+      <button type="button" class="btn btn-link btn-sm p-0" (click)="searchAgain()">Search again</button>
+    </div>
+
+    @if (state().itineraries.length === 0) {
+      <p class="text-body-secondary small">No journey found. Try places further apart or a different destination.</p>
+    } @else {
+      <!-- Options de trajet : un clic affiche le détail et le tracé sur la carte -->
+      <div class="list-group mb-3">
+        @for (itinerary of state().itineraries; track $index; let i = $index) {
+          <button
+            type="button"
+            class="list-group-item list-group-item-action small"
+            [class.active]="i === selectedIndex()"
+            [attr.aria-pressed]="i === selectedIndex()"
+            (click)="selectedIndex.set(i)"
+          >
+            <div class="d-flex align-items-baseline">
+              <span class="fw-semibold flex-grow-1">
+                {{ itinerary.start | helsinkiTime }} → {{ itinerary.end | helsinkiTime }}
+              </span>
+              <span class="fw-semibold">{{ itinerary.duration | duration }}</span>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-1 my-1">
+              @for (leg of itinerary.legs; track $index; let last = $last) {
+                @if (leg.line) {
+                  <app-mode-badge [mode]="leg.mode" [line]="leg.line.shortName" />
+                } @else {
+                  <span class="text-nowrap" [attr.aria-label]="'Walk ' + (leg.duration | duration)">🚶{{ leg.duration | duration }}</span>
+                }
+                @if (!last) {
+                  <span aria-hidden="true" class="opacity-50">›</span>
+                }
+              }
+            </div>
+
+            <div class="opacity-75">
+              @if (firstRide(itinerary); as ride) {
+                Board {{ boardingTime(ride) }} at {{ ride.from.name }} ·
+              } @else {
+                Walk only ·
+              }
+              {{ itinerary.walkDistance }} m walk ·
+              {{ itinerary.transfers === 0 ? 'direct' : itinerary.transfers + (itinerary.transfers === 1 ? ' change' : ' changes') }}
+            </div>
+          </button>
+        }
+      </div>
+
+      @if (selected(); as itinerary) {
+        <h2 class="h6">Journey details</h2>
+        <ol class="list-unstyled small mb-0">
+          @for (leg of itinerary.legs; track $index) {
+            <li class="d-flex gap-2 pb-2 mb-2 border-bottom">
+              <span class="fw-semibold text-nowrap">{{ leg.start | helsinkiTime }}</span>
+              <div class="flex-grow-1">
+                @if (leg.line; as line) {
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <a [routerLink]="['/lines', line.gtfsId]" [attr.aria-label]="'Line ' + line.shortName">
+                      <app-mode-badge [mode]="leg.mode" [line]="line.shortName" />
+                    </a>
+                    <span>towards {{ leg.headsign || line.longName }}</span>
+                    @if (leg.realtime) {
+                      <span class="live-dot" title="Real-time data"></span>
+                    }
+                    @if (leg.delaySeconds >= delayThreshold) {
+                      <span class="badge text-bg-warning">+{{ leg.delaySeconds / 60 | number: '1.0-0' }} min</span>
+                    }
+                  </div>
+                  <div class="text-body-secondary">
+                    @if (leg.from.stopId) {
+                      <a [routerLink]="['/stops', leg.from.stopId]">{{ leg.from.name }}</a>
+                    } @else {
+                      {{ leg.from.name }}
+                    }
+                    @if (leg.from.platform) {
+                      (platform {{ leg.from.platform }})
+                    }
+                    → {{ leg.to.name }} · {{ leg.stopCount }} {{ leg.stopCount === 1 ? 'stop' : 'stops' }} ·
+                    {{ leg.duration | duration }}
+                  </div>
+                } @else {
+                  <div>🚶 Walk {{ leg.distance }} m to {{ leg.to.name }}</div>
+                  <div class="text-body-secondary">{{ leg.duration | duration }}</div>
+                }
+              </div>
+            </li>
+          }
+          <li class="d-flex gap-2">
+            <span class="fw-semibold text-nowrap">{{ itinerary.end | helsinkiTime }}</span>
+            <span>Arrival at {{ destination()?.label }}</span>
+          </li>
+        </ol>
+      }
+    }
+  }
+}

@@ -22,8 +22,8 @@ export class MapService implements OnDestroy {
     private endpoints: { from: LatLon | null; to: LatLon | null } = { from: null, to: null };
     private endpointMarkers: L.Marker[] = [];
 
-    // Tracé d'une ligne et de ses arrêts ; conservé pour être remis sur la carte si elle est recréée
-    private lineLayer?: L.LayerGroup;
+    // Tracé affiché (ligne ou trajet) ; conservé pour être remis sur la carte si elle est recréée
+    private routeLayer?: L.LayerGroup;
 
     // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
@@ -62,7 +62,7 @@ export class MapService implements OnDestroy {
         ).addTo(this.map);
 
         this.displayStops();
-        this.lineLayer?.addTo(this.map);
+        this.routeLayer?.addTo(this.map);
         this.renderUserPosition();
         this.renderEndpoints();
 
@@ -80,8 +80,6 @@ export class MapService implements OnDestroy {
 
     // Dessine le parcours d'une ligne avec ses arrêts (cliquables) et cadre la carte dessus
     showLine(path: LatLon[], stops: Stop[], color: string): void {
-        this.clearLine();
-
         const layer = L.layerGroup();
         L.polyline(
             path.map((point): L.LatLngTuple => [point.lat, point.lon]),
@@ -102,16 +100,22 @@ export class MapService implements OnDestroy {
                 .addTo(layer);
         }
 
-        this.lineLayer = layer;
-        if (this.map) {
-            layer.addTo(this.map);
-            const bounds = L.latLngBounds(path.map((point): L.LatLngTuple => [point.lat, point.lon]));
-            // flyTo de Leaflet calcule des NaN si la carte n'a pas de taille (conteneur masqué) : on ne cadre pas
-            const size = this.map.getSize();
-            if (bounds.isValid() && size.x > 0 && size.y > 0) {
-                this.map.flyToBounds(bounds, { padding: [30, 30], duration: 0.8 });
-            }
+        this.setRoute(layer, path);
+    }
+
+    // Dessine un trajet étape par étape : à pied en pointillés gris, sinon aux couleurs du mode
+    showItinerary(legs: { mode: string; path: LatLon[] }[]): void {
+        const layer = L.layerGroup();
+        for (const leg of legs) {
+            const walking = leg.mode === 'WALK';
+            L.polyline(
+                leg.path.map((point): L.LatLngTuple => [point.lat, point.lon]),
+                walking
+                    ? { color: '#6c757d', weight: 4, dashArray: '2 8', interactive: false }
+                    : { color: modeColor(leg.mode), weight: 6, opacity: 0.9, interactive: false }
+            ).addTo(layer);
         }
+        this.setRoute(layer, legs.flatMap((leg) => leg.path));
     }
 
     // Marqueurs A / B du calculateur d'itinéraire ; la carte se centre sur ceux qui sont connus
@@ -120,9 +124,7 @@ export class MapService implements OnDestroy {
         this.renderEndpoints();
 
         const points = [from, to].filter((point) => point !== null);
-        const size = this.map?.getSize();
-        // Même précaution que showLine : pas d'animation flyTo sur une carte sans taille
-        if (!this.map || !size?.x || !size.y || !points.length) return;
+        if (!this.map || !this.hasSize() || !points.length) return;
 
         if (points.length === 1) {
             this.map.flyTo([points[0].lat, points[0].lon], 15, { duration: 0.8 });
@@ -132,9 +134,9 @@ export class MapService implements OnDestroy {
         }
     }
 
-    clearLine(): void {
-        this.lineLayer?.remove();
-        this.lineLayer = undefined;
+    clearRoute(): void {
+        this.routeLayer?.remove();
+        this.routeLayer = undefined;
     }
 
     // Émet le prochain point cliqué sur la carte, puis se termine. Se désabonner annule la sélection.
@@ -180,6 +182,25 @@ export class MapService implements OnDestroy {
     ngOnDestroy(): void {
         this.map?.remove();
         this.map = undefined;
+    }
+
+    // Remplace le tracé affiché et cadre la carte dessus
+    private setRoute(layer: L.LayerGroup, path: LatLon[]): void {
+        this.clearRoute();
+        this.routeLayer = layer;
+        if (!this.map) return;
+
+        layer.addTo(this.map);
+        const bounds = L.latLngBounds(path.map((point): L.LatLngTuple => [point.lat, point.lon]));
+        if (bounds.isValid() && this.hasSize()) {
+            this.map.flyToBounds(bounds, { padding: [30, 30], duration: 0.8 });
+        }
+    }
+
+    // flyTo de Leaflet calcule des NaN si la carte n'a pas de taille (conteneur masqué) : on ne l'anime pas
+    private hasSize(): boolean {
+        const size = this.map?.getSize();
+        return !!size && size.x > 0 && size.y > 0;
     }
 
     private renderEndpoints(): void {
