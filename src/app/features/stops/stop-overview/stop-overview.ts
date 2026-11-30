@@ -17,6 +17,7 @@ import {
   timer,
 } from 'rxjs';
 import { FavoritesService } from '../../../core/services/favorites-service';
+import { PageTitleService } from '../../../core/services/page-title-service';
 import { LinesService } from '../../../core/services/lines-service';
 import { DepartureGroup, StopSummary, StopsService } from '../../../core/services/stops-service';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
@@ -47,6 +48,7 @@ export class StopOverview {
   private readonly stopsService = inject(StopsService);
   private readonly linesService = inject(LinesService);
   private readonly mapService = inject(MapService);
+  private readonly pageTitle = inject(PageTitleService);
   protected readonly favorites = inject(FavoritesService);
 
   private readonly stopId$ = this.route.paramMap.pipe(
@@ -127,6 +129,8 @@ export class StopOverview {
         if (!focusedOnMap && state.summary) {
           focusedOnMap = true;
           this.mapService.focusStop(state.summary.stop, { select: false });
+          // Onglet : « Kamppi · H1241 — Finnish Line »
+          this.pageTitle.setPageTitle(this.pageTitle.forStop(state.summary.stop));
         }
       }),
       startWith(LOADING)

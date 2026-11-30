@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LinePattern, LineWithPatterns } from '../../../core/models/line';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
 import { FavoritesService } from '../../../core/services/favorites-service';
+import { PageTitleService } from '../../../core/services/page-title-service';
 import { MapService } from '../../../shared/services/map-service';
 import { modeColor } from '../../../shared/constants/transport-modes';
 
@@ -14,6 +15,7 @@ import { modeColor } from '../../../shared/constants/transport-modes';
 export class LineDetail {
   private readonly mapService = inject(MapService);
   private readonly favorites = inject(FavoritesService);
+  private readonly pageTitle = inject(PageTitleService);
 
   readonly line = input.required<LineWithPatterns>();
 
@@ -38,6 +40,8 @@ export class LineDetail {
   protected readonly isFavorite = computed(() => this.favorites.lines.has(this.line().gtfsId));
 
   constructor() {
+    // Onglet : « Bus 55 — Finnish Line », « Metro M1 — Finnish Line »…
+    effect(() => this.pageTitle.setPageTitle(this.pageTitle.forLine(this.line())));
     // Le parcours du sens choisi est dessiné sur la carte, puis effacé en quittant la page
     effect(() => {
       const pattern = this.selectedPattern();
