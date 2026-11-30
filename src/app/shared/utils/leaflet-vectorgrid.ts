@@ -1,6 +1,24 @@
 import L from 'leaflet';
 import 'leaflet.vectorgrid';
 
+// Objets sous le pointeur. Plusieurs arrêts peuvent partager exactement le même emplacement
+// (ex. Snellmaninkatu : quai de bus et quai de tram au même poteau) : leurs pictogrammes sont superposés
+// et seul le dernier dessiné est visible. On retient donc celui du dessus (`top`), pour que le clic
+// corresponde à l'icône affichée, et on renvoie les autres arrêts du même point (`colocated`).
+function stopsUnderPointer(tile: any, point: L.Point): { top: any; colocated: unknown[] } | null {
+  const hits = Object.values<any>(tile._layers).filter(
+    (layer) => layer.options.interactive && layer._containsPoint(point)
+  );
+  const top = hits.at(-1);
+  if (!top) return null;
+
+  const colocated = hits
+    .filter((layer) => layer !== top && layer._point.equals(top._point))
+    .map((layer) => layer.properties)
+    .filter((properties) => properties.gtfsId !== top.properties.gtfsId);
+  return { top, colocated };
+}
+
 // leaflet.vectorgrid 1.3 n'est pas compatible avec la gestion des clics de Leaflet 1.9
 // (L.DomEvent.fakeStop supprimé, getLatLng() vide sur les points des tuiles).
 // On redéfinit donc le clic des tuiles canvas pour émettre 'click' directement
@@ -11,14 +29,12 @@ L.Canvas.Tile.include({
     if (e.type !== 'click') return;
 
     const point = this._map.mouseEventToLayerPoint(e).subtract(this.getOffset());
-    const clicked = Object.values<any>(this._layers).find(
-      (layer) => layer.options.interactive && layer._containsPoint(point)
-    );
+    const hit = stopsUnderPointer(this, point);
 
-    if (clicked) {
+    if (hit) {
       L.DomEvent.stopPropagation(e);
-      const latlng = this._map.layerPointToLatLng(clicked._point.add(this.getOffset()));
-      clicked.fire('click', { latlng, originalEvent: e }, true);
+      const latlng = this._map.layerPointToLatLng(hit.top._point.add(this.getOffset()));
+      hit.top.fire('click', { latlng, colocated: hit.colocated, originalEvent: e }, true);
     }
   },
 });
@@ -31,14 +47,14 @@ L.Canvas.Tile.include({
     if (!this._map || this._map.dragging.moving() || this._map._animatingZoom) return;
 
     const point = this._map.mouseEventToLayerPoint(e).subtract(this.getOffset());
-    const hovered =
-      Object.values<any>(this._layers).find((layer) => layer.options.interactive && layer._containsPoint(point)) ?? null;
+    const hit = stopsUnderPointer(this, point);
+    const hovered = hit?.top ?? null;
     if (hovered === this._hoveredLayer) return;
 
     this._handleMouseOut(e);
-    if (hovered) {
+    if (hit) {
       const latlng = this._map.layerPointToLatLng(hovered._point.add(this.getOffset()));
-      hovered.fire('mouseover', { latlng, originalEvent: e }, true);
+      hovered.fire('mouseover', { latlng, colocated: hit.colocated, originalEvent: e }, true);
       this._hoveredLayer = hovered;
       this._container.style.cursor = 'pointer';
     }

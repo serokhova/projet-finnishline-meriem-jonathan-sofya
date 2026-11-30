@@ -5,6 +5,7 @@
   @if (hovered.stop.gtfsId !== mapService.selectedStop()?.gtfsId) {
     <app-stop-hover-card
       [stop]="hovered.stop"
+      [colocated]="hovered.colocated"
       [style.left.px]="hovered.x"
       [style.top.px]="hovered.y"
       [class.below]="hovered.y < 120"
@@ -16,6 +17,8 @@
   <app-stop-popup
     [stop]="stop"
     [isFavorite]="favorites.stops.has(stop.gtfsId)"
+    [alsoHere]="mapService.colocatedStops()"
+    (switched)="mapService.switchToColocated($event)"
     (favoriteToggled)="favorites.stops.toggle(stop)"
     (closed)="mapService.clearSelectedStop()"
   />

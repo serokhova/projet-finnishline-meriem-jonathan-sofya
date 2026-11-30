@@ -22,5 +22,18 @@
         {{ isFavorite() ? '★ In favorites' : '☆ Add to favorites' }}
       </button>
     </div>
+
+    <!-- Autres arrêts au même poteau (ex. bus et tram) -->
+    @if (alsoHere().length) {
+      <div class="d-flex flex-wrap align-items-center gap-1 mt-2 pt-2 border-top small">
+        <span class="text-body-secondary">Also here:</span>
+        @for (other of alsoHere(); track other.gtfsId) {
+          <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 py-0" (click)="switched.emit(other)">
+            <app-mode-badge [mode]="other.type" />
+            {{ modeLabel(other.type) }} stop
+          </button>
+        }
+      </div>
+    }
   </div>
 </div>

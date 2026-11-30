@@ -95,20 +95,64 @@ $hsl-blue-rgb: 0, 122, 201;
   font-size: 0.85rem;
 }
 
-// Anneau pulsant autour de l'arrêt sélectionné sur la carte (couleur du mode passée par --stop-color)
-.stop-highlight span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: var(--ring-width, 4px) solid var(--stop-color, #{$hsl-blue});
-  border-radius: 50%;
-  background-color: rgb(255 255 255 / 35%);
-  box-shadow: 0 0 0 2px #fff, 0 1px 6px rgb(0 0 0 / 35%);
-  animation: stop-highlight-pulse 1.6s ease-in-out infinite;
+// Repère de l'arrêt sélectionné sur la carte : pictogramme du mode dans un carré arrondi, pointe,
+// puis point posé sur l'arrêt (couleur du mode passée par --stop-color)
+.stop-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  height: 66px;
 }
 
-@keyframes stop-highlight-pulse {
-  50% {
-    transform: scale(1.15);
+// Animation sur le contenu : Leaflet positionne le marqueur lui-même avec transform
+.stop-pin__head,
+.stop-pin__dot {
+  animation: stop-pin-drop 0.25s ease-out;
+}
+
+.stop-pin__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: var(--stop-color, #{$hsl-blue});
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+
+  // Pointe sous le carré
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 7px solid transparent;
+    border-top-color: var(--stop-color, #{$hsl-blue});
+  }
+
+  img {
+    width: 28px;
+    height: 28px;
+    filter: brightness(0) invert(1);
+  }
+}
+
+.stop-pin__dot {
+  width: 10px;
+  height: 10px;
+  margin-top: auto;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background-color: var(--stop-color, #{$hsl-blue});
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+}
+
+@keyframes stop-pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.8);
   }
 }

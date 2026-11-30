@@ -4,7 +4,7 @@ import L from '../utils/leaflet-vectorgrid';
 import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
 import { LatLon } from '../../core/models/lat-lon';
-import { modeColor, modeStopIcon } from '../constants/transport-modes';
+import { modeColor, modeIcon, modeStopIcon } from '../constants/transport-modes';
 import { HSL_AREA } from '../constants/hsl-area';
 
 // Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
@@ -30,23 +30,39 @@ export class MapService implements OnDestroy {
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
 
+    // Arrêts situés exactement au même endroit que l'arrêt cliqué (autre mode au même poteau)
+    private readonly _colocatedStops = signal<Stop[]>([]);
+    readonly colocatedStops = this._colocatedStops.asReadonly();
+
     // Arrêt dont le tableau des départs est affiché : reste mis en évidence une fois la popup fermée
     private readonly pinnedStop = signal<Stop | null>(null);
     private readonly highlightedStop = computed(() => this._selectedStop() ?? this.pinnedStop());
     private highlightMarker?: L.Marker;
 
     // Arrêt survolé (après un court délai) et sa position en pixels dans la carte, pour la carte de survol
-    private readonly _hoveredStop = signal<{ stop: Stop; x: number; y: number } | null>(null);
+    private readonly _hoveredStop = signal<{ stop: Stop; colocated: Stop[]; x: number; y: number } | null>(null);
     readonly hoveredStop = this._hoveredStop.asReadonly();
     private hoverTimer?: ReturnType<typeof setTimeout>;
 
     constructor() {
-        // Anneau autour de l'arrêt cliqué : on voit tout de suite à quel point correspond la popup
+        // Repère (pictogramme du mode + pointe) au-dessus de l'arrêt cliqué : on voit tout de suite
+        // à quel point correspond la popup
         effect(() => this.renderHighlight(this.highlightedStop()));
+    }
+
+    // Passe d'un arrêt à un autre arrêt du même emplacement (popup « Also here »)
+    switchToColocated(stop: Stop): void {
+        const current = this._selectedStop();
+        this._colocatedStops.update((others) => [
+            ...others.filter((other) => other.gtfsId !== stop.gtfsId),
+            ...(current ? [current] : []),
+        ]);
+        this._selectedStop.set(stop);
     }
 
     clearSelectedStop(): void {
         this._selectedStop.set(null);
+        this._colocatedStops.set([]);
     }
 
     pinStop(stop: Stop | null): void {
@@ -61,6 +77,7 @@ export class MapService implements OnDestroy {
         }
         if (select) {
             this._selectedStop.set(stop);
+            this._colocatedStops.set([]);
         } else {
             this.pinnedStop.set(stop);
         }
@@ -96,8 +113,6 @@ export class MapService implements OnDestroy {
         this.renderUserPosition();
         this.renderEndpoints();
         this.renderHighlight(this.highlightedStop());
-        // La taille de l'anneau suit celle des arrêts (cercles en vue d'ensemble, pictogrammes de près)
-        this.map.on('zoomend', () => this.renderHighlight(this.highlightedStop()));
 
         return this.map;
     }
@@ -129,7 +144,10 @@ export class MapService implements OnDestroy {
                 fillOpacity: 1,
             })
                 .bindTooltip(stop.name)
-                .on('click', () => this._selectedStop.set(stop))
+                .on('click', () => {
+                    this._selectedStop.set(stop);
+                    this._colocatedStops.set([]);
+                })
                 .addTo(layer);
         }
 
@@ -270,19 +288,20 @@ export class MapService implements OnDestroy {
         this.highlightMarker = undefined;
         if (!this.map || !stop || stop.lat == null || stop.lon == null) return;
 
-        const size = highlightSize(this.map.getZoom());
+        const glyph = modeIcon(stop.type);
         const icon = L.divIcon({
-            className: 'stop-highlight',
-            html: '<span></span>',
-            iconSize: [size, size],
-            iconAnchor: [size / 2, size / 2],
+            className: 'stop-pin',
+            html:
+                `<span class="stop-pin__head">${glyph ? `<img src="${glyph}" alt="">` : ''}</span>` +
+                '<span class="stop-pin__dot"></span>',
+            iconSize: [PIN_WIDTH, PIN_HEIGHT],
+            // Le point en bas du repère tombe exactement sur l'arrêt
+            iconAnchor: [PIN_WIDTH / 2, PIN_HEIGHT - 5],
         });
         this.highlightMarker = L.marker([stop.lat, stop.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 })
             .addTo(this.map);
-        // Couleur du mode et épaisseur de l'anneau, lues par la feuille de style globale
-        const element = this.highlightMarker.getElement();
-        element?.style.setProperty('--stop-color', modeColor(stop.type));
-        element?.style.setProperty('--ring-width', `${size >= 30 ? 4 : size >= 20 ? 3 : 2}px`);
+        // Couleur du mode, lue par la feuille de style globale
+        this.highlightMarker.getElement()?.style.setProperty('--stop-color', modeColor(stop.type));
     }
 
     private renderUserPosition(): void {
@@ -304,24 +323,14 @@ export class MapService implements OnDestroy {
     private displayStops(): void {
         if (!this.map) return;
 
-        // Vue d'ensemble : petits cercles colorés ; de près (zoom ≥ 15) : pictogramme du mode, comme sur les poteaux HSL.
+        // Chaque arrêt est dessiné avec le pictogramme de son mode, à tous les niveaux de zoom.
+        // En vue d'ensemble seuls les arrêts principaux apparaissent, les autres s'ajoutent en zoomant (isShownAt).
         // Les tuiles contiennent aussi des points sans aucune ligne (ex. quais saisonniers « HSLlautta »
         // de Kauppatori) : ils ne mènent à aucun départ, on ne les dessine pas (style vide = rien affiché).
         const stopStyle = (properties: { type?: string; routes?: string }, zoom: number, station: boolean) => {
-            if (!hasLines(properties)) return [];
-
             const iconUrl = modeStopIcon(properties.type);
-            if (iconUrl && zoom >= ICON_MIN_ZOOM) {
-                return { icon: stopIcon(iconUrl, station ? 30 : 22) };
-            }
-            return {
-                radius: station ? 6 : 4,
-                weight: 2,
-                color: modeColor(properties.type),
-                fill: true,
-                fillColor: '#fff',
-                fillOpacity: 1,
-            };
+            if (!iconUrl || !hasLines(properties) || !isShownAt(properties.type, station, zoom)) return [];
+            return { icon: stopIcon(iconUrl, iconSize(zoom, station)) };
         };
 
         const stopsLayer = L.vectorGrid.protobuf(
@@ -329,7 +338,7 @@ export class MapService implements OnDestroy {
             {
                 rendererFactory: L.canvas.tile,
                 interactive: true,
-                minZoom: 13,
+                minZoom: 10,
                 maxZoom: 19,
                 getFeatureId: (feature) => feature.properties.gtfsId,
                 vectorTileLayerStyles: {
@@ -340,21 +349,23 @@ export class MapService implements OnDestroy {
         );
 
         // Les propriétés des tuiles n'ont pas de coordonnées : on prend la position du point cliqué
-        stopsLayer.on('click', (e: any) =>
-            this._selectedStop.set({ ...(e.layer.properties as Stop), lat: e.latlng.lat, lon: e.latlng.lng })
-        );
+        stopsLayer.on('click', (e: any) => {
+            this._selectedStop.set(withPosition(e.layer.properties, e.latlng));
+            this._colocatedStops.set(colocatedFrom(e));
+        });
 
         // Survol « franc » : la carte de survol n'apparaît qu'après HOVER_DELAY_MS sans bouger de l'arrêt
         stopsLayer.on('mouseover', (e: any) => {
             this.clearHover();
-            const stop: Stop = { ...(e.layer.properties as Stop), lat: e.latlng.lat, lon: e.latlng.lng };
+            const stop = withPosition(e.layer.properties, e.latlng);
+            const colocated = colocatedFrom(e);
             this.hoverTimer = setTimeout(() => {
                 if (!this.map) return;
                 const point = this.map.latLngToContainerPoint(e.latlng);
                 // Près d'un bord, la carte de survol (centrée sur l'arrêt) est ramenée à l'intérieur de la carte
                 const half = HOVER_CARD_MAX_WIDTH / 2 + 8;
                 const x = Math.min(Math.max(point.x, half), Math.max(half, this.map.getSize().x - half));
-                this._hoveredStop.set({ stop, x, y: point.y });
+                this._hoveredStop.set({ stop, colocated, x, y: point.y });
             }, HOVER_DELAY_MS);
         });
         stopsLayer.on('mouseout', () => this.clearHover());
@@ -381,14 +392,28 @@ const HOVER_DELAY_MS = 300;
 const HOVER_CARD_MAX_WIDTH = 280;
 
 // En dessous, les pictogrammes se chevaucheraient : on garde les petits cercles
-const ICON_MIN_ZOOM = 15;
+// Dimensions du repère de l'arrêt sélectionné (doivent correspondre à .stop-pin dans styles.scss)
+const PIN_WIDTH = 48;
+const PIN_HEIGHT = 66;
 
-// Diamètre de l'anneau de sélection : juste un peu plus grand que l'arrêt dessiné à ce niveau de zoom
-function highlightSize(zoom: number): number {
-    if (zoom >= 17) return 40;
-    if (zoom >= ICON_MIN_ZOOM) return 32;
-    if (zoom >= 13) return 18;
-    return 14;
+// Zoom à partir duquel chaque type d'arrêt apparaît. Les gares de train et de métro sont visibles dès la
+// vue d'ensemble ; leurs quais (stops RAIL / SUBWAY) seulement de près, sinon ils recouvrent la gare.
+const STATION_MIN_ZOOM: Record<string, number> = { RAIL: 10, SUBWAY: 10 };
+const STATION_DEFAULT_MIN_ZOOM = 12;
+const STOP_MIN_ZOOM: Record<string, number> = { FERRY: 12, TRAM: 13, BUS: 14, RAIL: 15, SUBWAY: 15 };
+
+function isShownAt(mode: string | undefined, station: boolean, zoom: number): boolean {
+    const minZoom = station
+        ? STATION_MIN_ZOOM[mode ?? ''] ?? STATION_DEFAULT_MIN_ZOOM
+        : STOP_MIN_ZOOM[mode ?? ''] ?? Infinity;
+    return zoom >= minZoom;
+}
+
+// Taille du pictogramme (px) : plus petit en vue d'ensemble, les gares un peu plus grandes que les quais
+function iconSize(zoom: number, station: boolean): number {
+    if (zoom >= 15) return station ? 28 : 22;
+    if (zoom >= 13) return station ? 24 : 18;
+    return station ? 20 : 16;
 }
 
 // Une icône Leaflet par pictogramme et par taille, réutilisée par toutes les tuiles
@@ -402,4 +427,14 @@ function stopIcon(url: string, size: number): L.Icon {
         stopIcons.set(key, icon);
     }
     return icon;
+}
+
+// Les propriétés des tuiles n'ont pas de coordonnées : on y ajoute la position du point
+function withPosition(properties: Stop, latlng: L.LatLng): Stop {
+    return { ...properties, lat: latlng.lat, lon: latlng.lng };
+}
+
+// Autres arrêts au même endroit, transmis par le clic / survol des tuiles (voir leaflet-vectorgrid.ts)
+function colocatedFrom(e: { colocated?: Stop[]; latlng: L.LatLng }): Stop[] {
+    return (e.colocated ?? []).map((properties) => withPosition(properties, e.latlng));
 }

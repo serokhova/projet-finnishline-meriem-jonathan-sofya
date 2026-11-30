@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { startWith, switchMap } from 'rxjs';
+import { combineLatest, map, startWith, switchMap } from 'rxjs';
 import { LineSummary } from '../../../core/models/line';
 import { Stop } from '../../../core/models/stop';
 import { StopsService } from '../../../core/services/stops-service';
@@ -27,11 +27,20 @@ export class StopHoverCard {
   private readonly stopsService = inject(StopsService);
 
   readonly stop = input.required<Stop>();
+  // Arrêts au même emplacement : leurs lignes sont ajoutées (ex. bus + trams au même poteau)
+  readonly colocated = input<Stop[]>([]);
+
+  private readonly stopIds = computed(() => [this.stop(), ...this.colocated()].map((stop) => stop.gtfsId));
 
   // null pendant le chargement
   private readonly lines = toSignal(
-    toObservable(this.stop).pipe(
-      switchMap((stop) => this.stopsService.getStopLines(stop.gtfsId).pipe(startWith(null)))
+    toObservable(this.stopIds).pipe(
+      switchMap((ids) =>
+        combineLatest(ids.map((id) => this.stopsService.getStopLines(id))).pipe(
+          map((perStop) => dedupeLines(perStop.flat())),
+          startWith(null)
+        )
+      )
     ),
     { initialValue: null }
   );
@@ -57,4 +66,9 @@ export class StopHoverCard {
   });
 
   protected readonly hiddenCount = computed(() => Math.max(0, (this.lines()?.length ?? 0) - MAX_LINES_SHOWN));
+}
+
+// Une ligne qui dessert deux arrêts du même emplacement n'apparaît qu'une fois
+function dedupeLines(lines: LineSummary[]): LineSummary[] {
+  return [...new Map(lines.map((line) => [line.gtfsId, line])).values()];
 }
