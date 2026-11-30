@@ -1,0 +1,90 @@
+<a routerLink="/stops" class="small text-decoration-none">← Search another stop</a>
+
+@switch (state().status) {
+  @case ('loading') {
+    <div class="d-flex align-items-center gap-2 text-body-secondary small mt-3">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Loading departures…
+    </div>
+  }
+  @case ('not-found') {
+    <div class="alert alert-warning small mt-3 mb-0">This stop does not exist.</div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger small mt-3 mb-0">Departures could not be loaded. Retrying automatically…</div>
+  }
+}
+
+@if (state().data; as data) {
+  <div class="d-flex align-items-start gap-2 mt-3">
+    <app-mode-badge [mode]="data.stop.type" />
+    <div class="flex-grow-1">
+      <h1 class="h4 mb-0">{{ data.stop.name }}</h1>
+      <div class="small text-body-secondary">
+        {{ data.stop.code }}
+        @if (data.stop.platform) {
+          · platform {{ data.stop.platform }}
+        }
+      </div>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-warning]="favorites.isFavorite(data.stop.gtfsId)"
+      [class.btn-outline-warning]="!favorites.isFavorite(data.stop.gtfsId)"
+      [attr.aria-label]="favorites.isFavorite(data.stop.gtfsId) ? 'Remove from favorites' : 'Add to favorites'"
+      (click)="favorites.toggle(data.stop)"
+    >
+      {{ favorites.isFavorite(data.stop.gtfsId) ? '★' : '☆' }}
+    </button>
+  </div>
+
+  <p class="small text-body-secondary mt-2 mb-2">
+    @if (state().stale) {
+      <span class="text-danger">Refresh failed, showing data from {{ state().updatedAt | helsinkiTime: true }}.</span>
+    } @else {
+      <span class="live-dot" aria-hidden="true"></span>
+      Updated {{ state().updatedAt | helsinkiTime: true }} (Helsinki time) · refreshes every {{ refreshSeconds }} s
+    }
+  </p>
+
+  @if (data.departures.length === 0) {
+    <p class="text-body-secondary small">No upcoming departures from this stop.</p>
+  } @else {
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr class="small text-body-secondary">
+          <th scope="col">Line</th>
+          <th scope="col">Destination</th>
+          <th scope="col" class="text-end">Departs</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (departure of data.departures; track departure.tripId) {
+          <tr [class.text-decoration-line-through]="departure.canceled">
+            <td><app-mode-badge [mode]="departure.mode" [line]="departure.line" /></td>
+            <td class="small">
+              {{ departure.headsign }}
+              @if (departure.canceled) {
+                <span class="badge text-bg-danger ms-1">Cancelled</span>
+              }
+            </td>
+            <td class="text-end text-nowrap">
+              <span class="fw-semibold" [class.text-success]="departure.realtime">
+                {{ departure.departureTime | departureTime: state().updatedAt }}
+              </span>
+              @if (departure.realtime) {
+                <span class="live-dot ms-1" title="Real-time"></span>
+              }
+              @if (departure.delaySeconds >= delayThreshold) {
+                <div class="small text-danger">
+                  +{{ departure.delaySeconds / 60 | number: '1.0-0' }} min
+                </div>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

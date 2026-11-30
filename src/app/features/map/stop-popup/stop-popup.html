@@ -21,14 +21,19 @@
       }
     </ul>
 
-    <button
-      type="button"
-      class="btn btn-sm mt-2"
-      [class.btn-warning]="isFavorite"
-      [class.btn-outline-warning]="!isFavorite"
-      (click)="favoriteToggled.emit()"
-    >
-      {{ isFavorite ? '★ Remove from favorites' : '☆ Add to favorites' }}
-    </button>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <a class="btn btn-sm btn-primary" [routerLink]="['/stops', stop.gtfsId]" (click)="closed.emit()">
+        Departures
+      </a>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-warning]="isFavorite"
+        [class.btn-outline-warning]="!isFavorite"
+        (click)="favoriteToggled.emit()"
+      >
+        {{ isFavorite ? '★ Remove from favorites' : '☆ Add to favorites' }}
+      </button>
+    </div>
   </div>
 </div>

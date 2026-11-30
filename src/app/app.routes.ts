@@ -13,6 +13,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/stops/stop-search/stop-search').then((m) => m.StopSearch),
   },
   {
+    path: 'stops/:id',
+    title: 'Departures · Finnish Line',
+    loadComponent: () =>
+      import('./features/stops/stop-departures/stop-departures').then((m) => m.StopDepartures),
+  },
+  {
     path: 'favorites',
     title: 'Favorites · Finnish Line',
     loadComponent: () => import('./features/favorites/favorites').then((m) => m.Favorites),

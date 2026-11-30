@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { Stop } from '../../../core/models/stop';
-import { MapService } from '../../../shared/services/map-service';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
 import { StopsService } from '../stops-service';
 
@@ -19,12 +19,11 @@ const IDLE: SearchState = { status: 'idle', stops: [] };
 
 @Component({
   selector: 'app-stop-search',
-  imports: [ReactiveFormsModule, ModeBadge],
+  imports: [ReactiveFormsModule, RouterLink, ModeBadge],
   templateUrl: './stop-search.html',
 })
 export class StopSearch {
   private readonly stopsService = inject(StopsService);
-  private readonly mapService = inject(MapService);
 
   protected readonly minLength = MIN_QUERY_LENGTH;
   protected readonly query = new FormControl('', { nonNullable: true });
@@ -39,10 +38,6 @@ export class StopSearch {
     ),
     { initialValue: IDLE }
   );
-
-  protected showOnMap(stop: Stop): void {
-    this.mapService.focusStop(stop);
-  }
 
   private search(name: string): Observable<SearchState> {
     return this.stopsService.searchStops(name).pipe(

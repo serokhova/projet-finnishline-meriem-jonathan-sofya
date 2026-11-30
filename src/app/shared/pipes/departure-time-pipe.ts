@@ -1,11 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-
-// Les horaires sont toujours affichés à l'heure d'Helsinki, quel que soit le fuseau de l'utilisateur
-const HELSINKI_TIME = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Helsinki',
-});
+import { formatHelsinkiTime } from '../utils/helsinki-time';
 
 // Au-delà de ce délai, on affiche l'heure exacte plutôt qu'un compte à rebours
 const COUNTDOWN_LIMIT_MIN = 15;
@@ -26,6 +20,6 @@ export class DepartureTimePipe implements PipeTransform {
 
     if (minutes <= 0) return 'Now';
     if (minutes < COUNTDOWN_LIMIT_MIN) return `${minutes} min`;
-    return HELSINKI_TIME.format(departureMs);
+    return formatHelsinkiTime(departureMs);
   }
 }

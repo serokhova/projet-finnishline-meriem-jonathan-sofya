@@ -1,26 +1,61 @@
 import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { DigitransitApi } from '../../core/api/digitransit-api';
+import { Departure } from '../../core/models/departure';
 import { Stop } from '../../core/models/stop';
 
 const MAX_RESULTS = 25;
+const DEPARTURES_COUNT = 15;
+
+// Champs d'un arrêt communs à toutes les requêtes
+const STOP_FIELDS = `
+  fragment StopFields on Stop {
+    gtfsId
+    name
+    code
+    platformCode
+    desc
+    vehicleMode
+    lat
+    lon
+  }
+`;
 
 const SEARCH_STOPS_QUERY = `
   query SearchStops($name: String!) {
     stops(name: $name) {
-      gtfsId
-      name
-      code
-      platformCode
-      desc
-      vehicleMode
-      lat
-      lon
+      ...StopFields
     }
   }
+  ${STOP_FIELDS}
 `;
 
-// Réponse brute de l'API, convertie en modèle Stop de l'application
+const STOP_DEPARTURES_QUERY = `
+  query StopDepartures($id: String!, $count: Int!) {
+    stop(id: $id) {
+      ...StopFields
+      stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
+        scheduledDeparture
+        realtimeDeparture
+        departureDelay
+        realtime
+        realtimeState
+        serviceDay
+        headsign
+        trip {
+          gtfsId
+          route {
+            shortName
+            mode
+          }
+        }
+      }
+    }
+  }
+  ${STOP_FIELDS}
+`;
+
+// Réponses brutes de l'API, converties en modèles de l'application
 interface StopDto {
   gtfsId: string;
   name: string;
@@ -32,6 +67,22 @@ interface StopDto {
   lon: number;
 }
 
+interface StoptimeDto {
+  scheduledDeparture: number;
+  realtimeDeparture: number;
+  departureDelay: number;
+  realtime: boolean;
+  realtimeState: string;
+  serviceDay: number;
+  headsign: string | null;
+  trip: { gtfsId: string; route: { shortName: string; mode: string } };
+}
+
+export interface StopWithDepartures {
+  stop: Stop;
+  departures: Departure[];
+}
+
 @Service()
 export class StopsService {
   private readonly api = inject(DigitransitApi);
@@ -40,6 +91,20 @@ export class StopsService {
     return this.api
       .query<{ stops: StopDto[] }>(SEARCH_STOPS_QUERY, { name })
       .pipe(map(({ stops }) => sortByRelevance(stops.map(toStop), name).slice(0, MAX_RESULTS)));
+  }
+
+  // null si l'arrêt n'existe pas
+  getDepartures(id: string): Observable<StopWithDepartures | null> {
+    return this.api
+      .query<{ stop: (StopDto & { stoptimesWithoutPatterns: StoptimeDto[] }) | null }>(STOP_DEPARTURES_QUERY, {
+        id,
+        count: DEPARTURES_COUNT,
+      })
+      .pipe(
+        map(({ stop }) =>
+          stop ? { stop: toStop(stop), departures: stop.stoptimesWithoutPatterns.map(toDeparture) } : null
+        )
+      );
   }
 }
 
@@ -53,6 +118,21 @@ function toStop(dto: StopDto): Stop {
     type: dto.vehicleMode ?? undefined,
     lat: dto.lat,
     lon: dto.lon,
+  };
+}
+
+// serviceDay = minuit du jour de service ; les horaires sont en secondes depuis ce minuit
+function toDeparture(dto: StoptimeDto): Departure {
+  return {
+    tripId: dto.trip.gtfsId,
+    line: dto.trip.route.shortName,
+    mode: dto.trip.route.mode,
+    headsign: dto.headsign ?? '',
+    departureTime: dto.serviceDay + dto.realtimeDeparture,
+    scheduledTime: dto.serviceDay + dto.scheduledDeparture,
+    delaySeconds: dto.departureDelay,
+    realtime: dto.realtime,
+    canceled: dto.realtimeState === 'CANCELED',
   };
 }
 
