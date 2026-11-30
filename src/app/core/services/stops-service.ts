@@ -33,29 +33,49 @@ const SEARCH_STOPS_QUERY = `
   ${STOP_FIELDS}
 `;
 
+// Prochains passages d'un arrêt, communs au tableau des départs et aux favoris
+const STOPTIME_FIELDS = `
+  fragment StoptimeFields on Stoptime {
+    scheduledDeparture
+    realtimeDeparture
+    departureDelay
+    realtime
+    realtimeState
+    serviceDay
+    headsign
+    trip {
+      gtfsId
+      route {
+        shortName
+        mode
+      }
+    }
+  }
+`;
+
 const STOP_DEPARTURES_QUERY = `
   query StopDepartures($id: String!, $count: Int!) {
     stop(id: $id) {
       ...StopFields
       stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
-        scheduledDeparture
-        realtimeDeparture
-        departureDelay
-        realtime
-        realtimeState
-        serviceDay
-        headsign
-        trip {
-          gtfsId
-          route {
-            shortName
-            mode
-          }
-        }
+        ...StoptimeFields
       }
     }
   }
   ${STOP_FIELDS}
+  ${STOPTIME_FIELDS}
+`;
+
+const STOPS_DEPARTURES_QUERY = `
+  query StopsDepartures($ids: [String!]!, $count: Int!) {
+    stops(ids: $ids) {
+      gtfsId
+      stoptimesWithoutPatterns(numberOfDepartures: $count, omitNonPickups: true) {
+        ...StoptimeFields
+      }
+    }
+  }
+  ${STOPTIME_FIELDS}
 `;
 
 const NEARBY_STOPS_QUERY = `
@@ -143,6 +163,25 @@ export class StopsService {
             .map(({ node }) => ({ stop: toStop(node.stop), distance: node.distance, lines: sortLines(node.stop.routes) }))
             .sort((a, b) => a.distance - b.distance)
         )
+      );
+  }
+
+  // Prochains départs de plusieurs arrêts en une seule requête, indexés par identifiant d'arrêt
+  getNextDepartures(ids: string[], count: number): Observable<Map<string, Departure[]>> {
+    return this.api
+      .query<{ stops: ({ gtfsId: string; stoptimesWithoutPatterns: StoptimeDto[] } | null)[] }>(
+        STOPS_DEPARTURES_QUERY,
+        { ids, count }
+      )
+      .pipe(
+        map(({ stops }) => {
+          const departures = new Map<string, Departure[]>();
+          for (const stop of stops) {
+            // null : arrêt supprimé depuis son ajout aux favoris
+            if (stop) departures.set(stop.gtfsId, stop.stoptimesWithoutPatterns.map(toDeparture));
+          }
+          return departures;
+        })
       );
   }
 

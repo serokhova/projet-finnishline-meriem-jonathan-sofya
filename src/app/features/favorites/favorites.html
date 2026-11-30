@@ -1,6 +1,20 @@
 <h1 class="h4 mb-1">My favorites</h1>
 <p class="small text-body-secondary mb-3">Saved for this browser tab only: they are cleared when you close it.</p>
 
+<!-- Perturbations d'un arrêt ou d'une ligne favori (réutilisé dans les deux listes) -->
+<ng-template #alertList let-alerts>
+  @if (alerts.length) {
+    <ul class="list-unstyled small mb-0 mt-1">
+      @for (alert of alerts.slice(0, maxAlerts); track alert.id) {
+        <li class="text-warning-emphasis">⚠ {{ alert.header }}</li>
+      }
+      @if (alerts.length > maxAlerts) {
+        <li><a routerLink="/alerts">+{{ alerts.length - maxAlerts }} more alerts</a></li>
+      }
+    </ul>
+  }
+</ng-template>
+
 @if (favorites.isEmpty()) {
   <div class="card card-body small">
     <p class="mb-2">You have no favorites yet. Use the ☆ button on a stop, a line or a journey to save it here.</p>
@@ -12,23 +26,67 @@
   </div>
 } @else {
   @if (favorites.stops.count()) {
-    <h2 class="h6 mt-3">Stops</h2>
+    <div class="d-flex align-items-baseline mt-3 mb-2">
+      <h2 class="h6 mb-0 flex-grow-1">Stops</h2>
+      @if (departures().updatedAt) {
+        <span class="small text-body-secondary">
+          <span class="live-dot"></span> updated {{ departures().updatedAt | helsinkiTime }}
+        </span>
+      }
+    </div>
     <ul class="list-group">
       @for (stop of favorites.stops.items(); track stop.gtfsId) {
-        <li class="list-group-item d-flex align-items-center gap-2 small">
-          <app-mode-badge [mode]="stop.type" />
-          <a class="flex-grow-1 text-reset" [routerLink]="['/stops', stop.gtfsId]">
-            {{ stop.name }}
-            @if (stop.code) {
-              <span class="text-body-secondary">({{ stop.code }})</span>
+        <li class="list-group-item small">
+          <div class="d-flex align-items-center gap-2">
+            <app-mode-badge [mode]="stop.type" />
+            <a class="flex-grow-1 text-reset fw-semibold" [routerLink]="['/stops', stop.gtfsId]">
+              {{ stop.name }}
+              @if (stop.code) {
+                <span class="fw-normal text-body-secondary">({{ stop.code }})</span>
+              }
+            </a>
+            <button
+              type="button"
+              class="btn-close btn-sm"
+              [attr.aria-label]="'Remove ' + stop.name + ' from favorites'"
+              (click)="favorites.stops.remove(stop.gtfsId)"
+            ></button>
+          </div>
+
+          <!-- Prochains départs, rafraîchis toutes les 30 s -->
+          @switch (departures().status) {
+            @case ('loading') {
+              <div class="text-body-secondary mt-1">Loading departures…</div>
             }
-          </a>
-          <button
-            type="button"
-            class="btn-close btn-sm"
-            [attr.aria-label]="'Remove ' + stop.name + ' from favorites'"
-            (click)="favorites.stops.remove(stop.gtfsId)"
-          ></button>
+            @case ('error') {
+              <div class="text-danger mt-1">Departures are unavailable.</div>
+            }
+            @default {
+              @let next = departures().byStop.get(stop.gtfsId) ?? [];
+              @if (next.length) {
+                <ul class="list-unstyled mb-0 mt-1">
+                  @for (departure of next; track departure.tripId) {
+                    <li class="d-flex align-items-center gap-2 mt-1">
+                      <app-mode-badge [mode]="departure.mode" [line]="departure.line" />
+                      <span class="flex-grow-1 text-truncate" [class.text-decoration-line-through]="departure.canceled">
+                        {{ departure.headsign }}
+                      </span>
+                      @if (departure.realtime) {
+                        <span class="live-dot" title="Real-time data"></span>
+                      }
+                      <span class="fw-semibold text-nowrap">
+                        {{ departure.canceled ? 'Cancelled' : (departure.departureTime | departureTime: departures().updatedAt) }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="text-body-secondary mt-1">No upcoming departures.</div>
+              }
+            }
+          }
+
+          <ng-container *ngTemplateOutlet="alertList; context: { $implicit: stopAlerts(stop.gtfsId) }" />
         </li>
       }
     </ul>
@@ -38,15 +96,22 @@
     <h2 class="h6 mt-3">Lines</h2>
     <ul class="list-group">
       @for (line of favorites.lines.items(); track line.gtfsId) {
-        <li class="list-group-item d-flex align-items-center gap-2 small">
-          <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
-          <a class="flex-grow-1 text-reset" [routerLink]="['/lines', line.gtfsId]">{{ line.longName }}</a>
-          <button
-            type="button"
-            class="btn-close btn-sm"
-            [attr.aria-label]="'Remove line ' + line.shortName + ' from favorites'"
-            (click)="favorites.lines.remove(line.gtfsId)"
-          ></button>
+        @let alerts = lineAlerts(line.gtfsId);
+        <li class="list-group-item small">
+          <div class="d-flex align-items-center gap-2">
+            <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+            <a class="flex-grow-1 text-reset" [routerLink]="['/lines', line.gtfsId]">{{ line.longName }}</a>
+            @if (!alerts.length) {
+              <span class="text-success text-nowrap">✓ No disruption</span>
+            }
+            <button
+              type="button"
+              class="btn-close btn-sm"
+              [attr.aria-label]="'Remove line ' + line.shortName + ' from favorites'"
+              (click)="favorites.lines.remove(line.gtfsId)"
+            ></button>
+          </div>
+          <ng-container *ngTemplateOutlet="alertList; context: { $implicit: alerts }" />
         </li>
       }
     </ul>

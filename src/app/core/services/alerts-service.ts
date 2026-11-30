@@ -104,8 +104,7 @@ function toAlert(dto: AlertDto): TrafficAlert {
     end: dto.effectiveEndDate,
     modes: [...new Set([...lines.map((line) => line.mode), ...stops.flatMap((stop) => stop.type ?? [])])],
     lines: dedupe(lines).sort((a, b) => LINE_ORDER.compare(a.shortName, b.shortName)),
-    // Les deux quais d'un même arrêt portent le même nom : on n'affiche le nom qu'une fois
-    stops: [...new Map(stops.map((stop) => [stop.name, stop])).values()],
+    stops: dedupe(stops),
   };
 }
 

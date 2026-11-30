@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, map, Observable, of, startWith, Subject, switchMap } from 'rxjs';
 import { TrafficAlert } from '../../core/models/alert';
+import { Stop } from '../../core/models/stop';
 import { AlertsService } from '../../core/services/alerts-service';
 import { ModeBadge } from '../../shared/components/mode-badge/mode-badge';
 import { TRANSPORT_MODE_LABELS, TransportMode } from '../../shared/constants/transport-modes';
@@ -75,6 +76,11 @@ export class Alerts {
     this.warningsOnly.set(false);
     this.activeOnly.set(false);
     this.search.set('');
+  }
+
+  // Les deux quais d'un même arrêt portent le même nom : on n'affiche le nom qu'une fois
+  protected stopsByName(alert: TrafficAlert): Stop[] {
+    return [...new Map(alert.stops.map((stop) => [stop.name, stop])).values()];
   }
 
   protected isActive(alert: TrafficAlert): boolean {

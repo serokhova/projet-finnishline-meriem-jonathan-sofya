@@ -97,14 +97,15 @@
             </div>
           }
 
-          @if (alert.stops.length) {
+          @let stops = stopsByName(alert);
+          @if (stops.length) {
             <p class="mb-2">
               <span class="text-body-secondary me-1">Stops:</span>
-              @for (stop of alert.stops.slice(0, maxStops); track stop.gtfsId; let last = $last) {
+              @for (stop of stops.slice(0, maxStops); track stop.gtfsId; let last = $last) {
                 <a [routerLink]="['/stops', stop.gtfsId]">{{ stop.name }}</a>{{ last ? '' : ', ' }}
               }
-              @if (alert.stops.length > maxStops) {
-                <span class="text-body-secondary"> +{{ alert.stops.length - maxStops }} more</span>
+              @if (stops.length > maxStops) {
+                <span class="text-body-secondary"> +{{ stops.length - maxStops }} more</span>
               }
             </p>
           }
