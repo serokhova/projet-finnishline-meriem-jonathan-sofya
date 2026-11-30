@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Map } from './services/map';
 import { Favorites } from './services/favorites';
@@ -12,7 +12,6 @@ import { FavoritesPanel } from './components/favorites-panel/favorites-panel';
   templateUrl: './app.html',
 })
 export class App implements AfterViewInit {
-  protected readonly title = signal('projet-finnishline-meriem-sofya');
   protected readonly mapService = inject(Map);
   protected readonly favorites = inject(Favorites);
 

@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "projet-finnishline-meriem-sofya": {
+    "projet-finnishline-meriem-jonathan-sofya": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -70,10 +70,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "projet-finnishline-meriem-sofya:build:production"
+              "buildTarget": "projet-finnishline-meriem-jonathan-sofya:build:production"
             },
             "development": {
-              "buildTarget": "projet-finnishline-meriem-sofya:build:development"
+              "buildTarget": "projet-finnishline-meriem-jonathan-sofya:build:development"
             }
           },
           "defaultConfiguration": "development"
