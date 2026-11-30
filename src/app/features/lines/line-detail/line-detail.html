@@ -8,18 +8,28 @@
   <p class="small text-body-secondary mb-3">{{ line().agency }}</p>
 }
 
-<h2 class="h6 mt-3">Directions</h2>
-<ul class="small ps-3">
-  @for (pattern of directions(); track pattern.code) {
-    <li>
-      Towards <span class="fw-semibold">{{ pattern.headsign }}</span>
-      <span class="text-body-secondary"> · {{ pattern.stops.length }} stops</span>
-    </li>
-  }
-</ul>
+@if (directions().length > 1) {
+  <div class="btn-group btn-group-sm w-100 mb-3" role="group" aria-label="Direction">
+    @for (pattern of directions(); track pattern.code) {
+      <button
+        type="button"
+        class="btn text-truncate"
+        [class.btn-primary]="directionId() === pattern.directionId"
+        [class.btn-outline-primary]="directionId() !== pattern.directionId"
+        [attr.aria-pressed]="directionId() === pattern.directionId"
+        (click)="directionId.set(pattern.directionId)"
+      >
+        → {{ pattern.headsign }}
+      </button>
+    }
+  </div>
+}
 
-@if (mainPattern(); as pattern) {
-  <h2 class="h6 mt-3">Stops towards {{ pattern.headsign }}</h2>
+@if (selectedPattern(); as pattern) {
+  <h2 class="h6">
+    Towards {{ pattern.headsign }}
+    <span class="fw-normal text-body-secondary small">· {{ pattern.stops.length }} stops</span>
+  </h2>
   <div class="list-group list-group-numbered">
     @for (stop of pattern.stops; track $index) {
       <a

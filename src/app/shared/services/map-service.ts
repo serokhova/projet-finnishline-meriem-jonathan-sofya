@@ -18,6 +18,9 @@ export class MapService implements OnDestroy {
     private userLatLng: L.LatLngTuple | null = null;
     private userMarker?: L.CircleMarker;
 
+    // Tracé d'une ligne et de ses arrêts ; conservé pour être remis sur la carte si elle est recréée
+    private lineLayer?: L.LayerGroup;
+
     // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
@@ -55,6 +58,7 @@ export class MapService implements OnDestroy {
         ).addTo(this.map);
 
         this.displayStops();
+        this.lineLayer?.addTo(this.map);
         this.renderUserPosition();
 
         return this.map;
@@ -67,6 +71,47 @@ export class MapService implements OnDestroy {
         if (this.map && this.userLatLng) {
             this.map.flyTo(this.userLatLng, 15, { duration: 0.8 });
         }
+    }
+
+    // Dessine le parcours d'une ligne avec ses arrêts (cliquables) et cadre la carte dessus
+    showLine(path: LatLon[], stops: Stop[], color: string): void {
+        this.clearLine();
+
+        const layer = L.layerGroup();
+        L.polyline(
+            path.map((point): L.LatLngTuple => [point.lat, point.lon]),
+            { color, weight: 5, opacity: 0.85, interactive: false }
+        ).addTo(layer);
+
+        for (const stop of stops) {
+            if (stop.lat == null || stop.lon == null) continue;
+            L.circleMarker([stop.lat, stop.lon], {
+                radius: 5,
+                weight: 3,
+                color,
+                fillColor: '#fff',
+                fillOpacity: 1,
+            })
+                .bindTooltip(stop.name)
+                .on('click', () => this._selectedStop.set(stop))
+                .addTo(layer);
+        }
+
+        this.lineLayer = layer;
+        if (this.map) {
+            layer.addTo(this.map);
+            const bounds = L.latLngBounds(path.map((point): L.LatLngTuple => [point.lat, point.lon]));
+            // flyTo de Leaflet calcule des NaN si la carte n'a pas de taille (conteneur masqué) : on ne cadre pas
+            const size = this.map.getSize();
+            if (bounds.isValid() && size.x > 0 && size.y > 0) {
+                this.map.flyToBounds(bounds, { padding: [30, 30], duration: 0.8 });
+            }
+        }
+    }
+
+    clearLine(): void {
+        this.lineLayer?.remove();
+        this.lineLayer = undefined;
     }
 
     // Émet le prochain point cliqué sur la carte, puis se termine. Se désabonner annule la sélection.

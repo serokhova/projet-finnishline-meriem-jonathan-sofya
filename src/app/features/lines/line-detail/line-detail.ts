@@ -1,7 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LinePattern, LineWithPatterns } from '../../../core/models/line';
 import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
+import { MapService } from '../../../shared/services/map-service';
+import { modeColor } from '../../../shared/constants/transport-modes';
 
 @Component({
   selector: 'app-line-detail',
@@ -9,6 +11,8 @@ import { ModeBadge } from '../../../shared/components/mode-badge/mode-badge';
   templateUrl: './line-detail.html',
 })
 export class LineDetail {
+  private readonly mapService = inject(MapService);
+
   // Fournie par lineResolver (liaison des données de route aux inputs)
   readonly line = input.required<LineWithPatterns>();
 
@@ -23,5 +27,23 @@ export class LineDetail {
     return [...byDirection.values()];
   });
 
-  protected readonly mainPattern = computed(() => this.directions()[0]);
+  // Sens choisi (aller / retour) ; revient au premier sens quand on ouvre une autre ligne
+  protected readonly directionId = linkedSignal(() => this.directions()[0]?.directionId);
+
+  protected readonly selectedPattern = computed(() =>
+    this.directions().find((pattern) => pattern.directionId === this.directionId())
+  );
+
+  constructor() {
+    // Le parcours du sens choisi est dessiné sur la carte, puis effacé en quittant la page
+    effect(() => {
+      const pattern = this.selectedPattern();
+      if (pattern) {
+        this.mapService.showLine(pattern.geometry, pattern.stops, modeColor(this.line().mode));
+      } else {
+        this.mapService.clearLine();
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.mapService.clearLine());
+  }
 }

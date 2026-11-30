@@ -1,3 +1,4 @@
+import { LatLon } from './lat-lon';
 import { Stop } from './stop';
 
 // Ligne de transport (route GTFS) sous forme résumée : numéro et mode
@@ -18,6 +19,8 @@ export interface LinePattern {
   directionId: number;
   headsign: string;
   stops: Stop[];
+  // Tracé du parcours sur la carte
+  geometry: LatLon[];
 }
 
 export interface LineWithPatterns extends Line {

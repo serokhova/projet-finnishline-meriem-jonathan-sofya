@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { DigitransitApi } from '../api/digitransit-api';
+import { LatLon } from '../models/lat-lon';
 import { Line, LinePattern, LineWithPatterns } from '../models/line';
 
 const MAX_RESULTS = 25;
@@ -38,6 +39,10 @@ const LINE_QUERY = `
           lat
           lon
         }
+        geometry {
+          lat
+          lon
+        }
       }
     }
   }
@@ -56,6 +61,7 @@ interface PatternDto {
   directionId: number;
   headsign: string | null;
   stops: { gtfsId: string; name: string; code: string | null; platformCode: string | null; lat: number; lon: number }[];
+  geometry: LatLon[] | null;
 }
 
 interface LineWithPatternsDto extends LineDto {
@@ -113,6 +119,7 @@ function toPattern(dto: PatternDto): LinePattern {
       lat: stop.lat,
       lon: stop.lon,
     })),
+    geometry: dto.geometry ?? [],
   };
 }
 

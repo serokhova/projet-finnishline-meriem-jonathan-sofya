@@ -39,8 +39,9 @@
     } @else {
       <div class="list-group">
         @for (nearby of state().stops; track nearby.stop.gtfsId) {
-          <a class="list-group-item list-group-item-action" [routerLink]="['/stops', nearby.stop.gtfsId]">
-            <div class="d-flex align-items-center gap-2">
+          <!-- Pas de lien englobant : le nom mène au tableau des départs, chaque pastille à sa ligne -->
+          <div class="list-group-item">
+            <a class="d-flex align-items-center gap-2 text-reset text-decoration-none" [routerLink]="['/stops', nearby.stop.gtfsId]">
               <app-mode-badge [mode]="nearby.stop.type" />
               <span class="flex-grow-1">
                 <span class="fw-semibold">{{ nearby.stop.name }}</span>
@@ -49,19 +50,21 @@
                 }
               </span>
               <span class="small text-body-secondary text-nowrap">{{ nearby.distance }} m</span>
-            </div>
+            </a>
 
             @if (nearby.lines.length) {
               <div class="d-flex flex-wrap gap-1 mt-2" aria-label="Lines serving this stop">
                 @for (line of nearby.lines.slice(0, maxLines); track line.gtfsId) {
-                  <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+                  <a [routerLink]="['/lines', line.gtfsId]" [attr.aria-label]="'Line ' + line.shortName">
+                    <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+                  </a>
                 }
                 @if (nearby.lines.length > maxLines) {
                   <span class="badge text-bg-light border align-self-center">+{{ nearby.lines.length - maxLines }}</span>
                 }
               </div>
             }
-          </a>
+          </div>
         }
       </div>
       @if (state().stops.length === maxStops) {
