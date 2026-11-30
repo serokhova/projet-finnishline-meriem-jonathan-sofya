@@ -1,0 +1,10 @@
+<div id="map"></div>
+
+@if (mapService.selectedStop(); as stop) {
+  <app-stop-popup
+    [stop]="stop"
+    [isFavorite]="favorites.isFavorite(stop.gtfsId)"
+    (favoriteToggled)="favorites.toggle(stop)"
+    (closed)="mapService.clearSelectedStop()"
+  />
+}

@@ -1,3 +1,20 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+// Toutes les pages sont chargées à la demande (lazy loading) dans la barre latérale
+export const routes: Routes = [
+  {
+    path: '',
+    title: 'Finnish Line',
+    loadComponent: () => import('./features/home/home').then((m) => m.Home),
+  },
+  {
+    path: 'favorites',
+    title: 'Favorites · Finnish Line',
+    loadComponent: () => import('./features/favorites/favorites').then((m) => m.Favorites),
+  },
+  {
+    path: '**',
+    title: 'Page not found · Finnish Line',
+    loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
+  },
+];
