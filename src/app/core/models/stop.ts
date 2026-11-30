@@ -5,4 +5,6 @@ export interface Stop {
   platform?: string;
   desc?: string;
   type?: string;
+  lat?: number;
+  lon?: number;
 }

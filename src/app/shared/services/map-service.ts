@@ -20,6 +20,16 @@ export class MapService implements OnDestroy {
         this._selectedStop.set(null);
     }
 
+    // Centre la carte sur un arrêt (ex. résultat de recherche) et l'affiche dans la popup.
+    // flyTo (animé) plutôt que setView : un saut de zoom instantané laisse les anciennes
+    // tuiles vectorielles agrandies à l'écran.
+    focusStop(stop: Stop, zoom = 17): void {
+        if (this.map && stop.lat != null && stop.lon != null) {
+            this.map.flyTo([stop.lat, stop.lon], zoom, { duration: 0.8 });
+        }
+        this._selectedStop.set(stop);
+    }
+
     displayMap(elementId: string, center: L.LatLngExpression = [60.1699, 24.9384], zoom = 13): L.Map {
         this.map?.remove();
 

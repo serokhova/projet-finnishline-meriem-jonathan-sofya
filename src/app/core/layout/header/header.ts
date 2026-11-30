@@ -14,7 +14,10 @@ interface NavItem {
 })
 export class Header {
   // Chaque fonctionnalité ajoute son entrée ici en même temps que sa route
-  protected readonly navItems: NavItem[] = [{ path: '/favorites', label: 'Favorites' }];
+  protected readonly navItems: NavItem[] = [
+    { path: '/stops', label: 'Stops' },
+    { path: '/favorites', label: 'Favorites' },
+  ];
 
   // Menu replié sur mobile (géré sans le JavaScript de Bootstrap)
   protected readonly menuOpen = signal(false);
