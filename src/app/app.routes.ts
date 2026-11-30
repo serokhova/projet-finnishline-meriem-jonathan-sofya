@@ -36,6 +36,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/lines/line-detail/line-detail').then((m) => m.LineDetail),
   },
   {
+    path: 'alerts',
+    title: 'Traffic alerts · Finnish Line',
+    loadComponent: () => import('./features/alerts/alerts').then((m) => m.Alerts),
+  },
+  {
     path: 'favorites',
     title: 'Favorites · Finnish Line',
     loadComponent: () => import('./features/favorites/favorites').then((m) => m.Favorites),

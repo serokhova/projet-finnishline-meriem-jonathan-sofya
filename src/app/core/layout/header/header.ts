@@ -18,6 +18,7 @@ export class Header {
     { path: '/nearby', label: 'Nearby' },
     { path: '/stops', label: 'Stops' },
     { path: '/lines', label: 'Lines' },
+    { path: '/alerts', label: 'Alerts' },
     { path: '/favorites', label: 'Favorites' },
   ];
 

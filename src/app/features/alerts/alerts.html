@@ -1,0 +1,129 @@
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h4 mb-0 flex-grow-1">Traffic alerts</h1>
+  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="state().status === 'loading'" (click)="reload()">
+    Refresh
+  </button>
+</div>
+
+<!-- Formulaire template-driven : chaque champ est lié à un signal par [(ngModel)] -->
+<form class="card card-body small mb-3" (submit)="$event.preventDefault()">
+  <label for="alert-search" class="form-label visually-hidden">Line or keyword</label>
+  <input
+    id="alert-search"
+    name="search"
+    type="search"
+    class="form-control form-control-sm mb-2"
+    placeholder="Line number or keyword, e.g. 55 or Kamppi"
+    autocomplete="off"
+    [(ngModel)]="search"
+  />
+
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div>
+      <label for="alert-mode" class="visually-hidden">Transport mode</label>
+      <select id="alert-mode" name="mode" class="form-select form-select-sm" [(ngModel)]="mode">
+        <option value="">All modes</option>
+        @for (option of modeOptions; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </div>
+    <div class="form-check mb-0">
+      <input id="alert-warnings" name="warningsOnly" type="checkbox" class="form-check-input" [(ngModel)]="warningsOnly" />
+      <label for="alert-warnings" class="form-check-label">Warnings only</label>
+    </div>
+    <div class="form-check mb-0">
+      <input id="alert-active" name="activeOnly" type="checkbox" class="form-check-input" [(ngModel)]="activeOnly" />
+      <label for="alert-active" class="form-check-label">In effect now</label>
+    </div>
+  </div>
+</form>
+
+@switch (state().status) {
+  @case ('loading') {
+    <div class="d-flex align-items-center gap-2 text-body-secondary small">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Loading alerts…
+    </div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger small mb-0">Traffic alerts could not be loaded. Please try again.</div>
+  }
+  @case ('done') {
+    <p class="small text-body-secondary mb-2">
+      {{ filtered().length }} of {{ state().alerts.length }} alerts · updated {{ state().loadedAt | helsinkiTime }}
+      (Helsinki time)
+      @if (hasFilters()) {
+        · <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="resetFilters()">Clear filters</button>
+      }
+    </p>
+
+    @for (alert of filtered(); track alert.id) {
+      <article
+        class="card mb-2 border-0 border-start border-4 shadow-sm"
+        [class.border-warning]="alert.severity === 'WARNING'"
+        [class.border-danger]="alert.severity === 'SEVERE'"
+        [class.border-info]="alert.severity !== 'WARNING' && alert.severity !== 'SEVERE'"
+      >
+        <div class="card-body p-2 small">
+          <div class="d-flex flex-wrap gap-1 mb-1">
+            @if (alert.severity === 'SEVERE') {
+              <span class="badge text-bg-danger">Severe</span>
+            } @else if (alert.severity === 'WARNING') {
+              <span class="badge text-bg-warning">Warning</span>
+            } @else {
+              <span class="badge text-bg-info">Info</span>
+            }
+            @if (isActive(alert)) {
+              <span class="badge text-bg-success">In effect</span>
+            }
+            @if (alert.effect) {
+              <span class="badge text-bg-light border">{{ alert.effect }}</span>
+            }
+          </div>
+
+          <p class="fw-semibold mb-1">{{ alert.header }}</p>
+          <p class="text-body-secondary mb-2">
+            {{ alert.start * 1000 | helsinkiDateTime }} → {{ alert.end * 1000 | helsinkiDateTime }}
+          </p>
+
+          @if (alert.lines.length) {
+            <div class="d-flex flex-wrap gap-1 mb-2" aria-label="Affected lines">
+              @for (line of alert.lines; track line.gtfsId) {
+                <a [routerLink]="['/lines', line.gtfsId]" [attr.aria-label]="'Line ' + line.shortName">
+                  <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+                </a>
+              }
+            </div>
+          }
+
+          @if (alert.stops.length) {
+            <p class="mb-2">
+              <span class="text-body-secondary me-1">Stops:</span>
+              @for (stop of alert.stops.slice(0, maxStops); track stop.gtfsId; let last = $last) {
+                <a [routerLink]="['/stops', stop.gtfsId]">{{ stop.name }}</a>{{ last ? '' : ', ' }}
+              }
+              @if (alert.stops.length > maxStops) {
+                <span class="text-body-secondary"> +{{ alert.stops.length - maxStops }} more</span>
+              }
+            </p>
+          }
+
+          @if (alert.description && alert.description !== alert.header) {
+            <details>
+              <summary class="text-primary">Details</summary>
+              <p class="mt-1 mb-1">{{ alert.description }}</p>
+              @if (alert.url) {
+                <a [href]="alert.url" target="_blank" rel="noopener">More on hsl.fi ↗</a>
+              }
+            </details>
+          }
+        </div>
+      </article>
+    } @empty {
+      <p class="text-body-secondary small">
+        {{ state().alerts.length ? 'No alert matches these filters.' : 'No traffic alerts at the moment.' }}
+      </p>
+    }
+  }
+}

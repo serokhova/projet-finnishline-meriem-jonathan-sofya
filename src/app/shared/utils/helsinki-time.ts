@@ -18,3 +18,17 @@ const HOURS_MINUTES_SECONDS = new Intl.DateTimeFormat('en-GB', {
 export function formatHelsinkiTime(date: number | string | Date, withSeconds = false): string {
   return (withSeconds ? HOURS_MINUTES_SECONDS : HOURS_MINUTES).format(new Date(date));
 }
+
+const DAY_HOURS_MINUTES = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: TIME_ZONE,
+});
+
+// « Tue 1 Dec, 00:00 »
+export function formatHelsinkiDateTime(date: number | string | Date): string {
+  return DAY_HOURS_MINUTES.format(new Date(date));
+}
