@@ -20,7 +20,12 @@ export const routes: Routes = [
   },
   {
     path: 'stops/:id',
-    title: 'Departures · Finnish Line',
+    title: 'Stop · Finnish Line',
+    loadComponent: () => import('./features/stops/stop-overview/stop-overview').then((m) => m.StopOverview),
+  },
+  {
+    path: 'stops/:id/schedule',
+    title: 'Full schedule · Finnish Line',
     loadComponent: () =>
       import('./features/stops/stop-departures/stop-departures').then((m) => m.StopDepartures),
   },

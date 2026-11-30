@@ -1,0 +1,39 @@
+// Une ligne de passage = un bouton (clic : parcours sur la carte)
+.departure-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: none;
+  color: inherit;
+
+  &:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  &.active {
+    background-color: var(--bs-primary-bg-subtle);
+  }
+}
+
+// Pictogramme du mode en carré arrondi, comme sur les panneaux d'arrêt
+.row-icon {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.6rem;
+}
+
+// Pictogramme public/schedule.svg utilisé comme masque : il prend la couleur du lien (currentColor)
+.schedule-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: currentColor;
+  mask: url('/schedule.svg') center / contain no-repeat;
+}

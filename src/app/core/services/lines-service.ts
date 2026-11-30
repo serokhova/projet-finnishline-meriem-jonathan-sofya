@@ -17,6 +17,27 @@ const SEARCH_LINES_QUERY = `
   }
 `;
 
+// Itinéraire d'une ligne dans un sens : arrêts desservis et tracé
+const PATTERN_FIELDS = `
+  fragment PatternFields on Pattern {
+    code
+    directionId
+    headsign
+    stops {
+      gtfsId
+      name
+      code
+      platformCode
+      lat
+      lon
+    }
+    geometry {
+      lat
+      lon
+    }
+  }
+`;
+
 const LINE_QUERY = `
   query Line($id: String!) {
     route(id: $id) {
@@ -28,24 +49,20 @@ const LINE_QUERY = `
         name
       }
       patterns {
-        code
-        directionId
-        headsign
-        stops {
-          gtfsId
-          name
-          code
-          platformCode
-          lat
-          lon
-        }
-        geometry {
-          lat
-          lon
-        }
+        ...PatternFields
       }
     }
   }
+  ${PATTERN_FIELDS}
+`;
+
+const PATTERN_QUERY = `
+  query Pattern($code: String!) {
+    pattern(id: $code) {
+      ...PatternFields
+    }
+  }
+  ${PATTERN_FIELDS}
 `;
 
 // Réponses brutes de l'API, converties en modèles de l'application
@@ -78,6 +95,13 @@ export class LinesService {
     return this.api
       .query<{ routes: LineDto[] }>(SEARCH_LINES_QUERY, { name })
       .pipe(map(({ routes }) => sortByRelevance(routes.map(toLine), name).slice(0, MAX_RESULTS)));
+  }
+
+  // Parcours d'un itinéraire (ex. celui d'un passage cliqué dans la popup d'un arrêt) ; null s'il n'existe pas
+  getPattern(code: string): Observable<LinePattern | null> {
+    return this.api
+      .query<{ pattern: PatternDto | null }>(PATTERN_QUERY, { code })
+      .pipe(map(({ pattern }) => (pattern ? toPattern(pattern) : null)));
   }
 
   // null si la ligne n'existe pas

@@ -82,6 +82,44 @@ const STOP_DEPARTURES_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
+// Résumé d'un arrêt pour la popup de la carte : lignes qui le desservent et prochains passages
+// regroupés par itinéraire (ligne + direction), comme sur les panneaux d'arrêt.
+const STOP_SUMMARY_QUERY = `
+  query StopSummary($id: String!, $count: Int!) {
+    stop(id: $id) {
+      ...SummaryFields
+    }
+    station(id: $id) {
+      ...SummaryFields
+    }
+  }
+
+  fragment SummaryFields on Stop {
+    ...StopFields
+    routes {
+      gtfsId
+      shortName
+      mode
+    }
+    stoptimesForPatterns(numberOfDepartures: $count, omitNonPickups: true) {
+      pattern {
+        code
+        headsign
+        route {
+          gtfsId
+          shortName
+          mode
+        }
+      }
+      stoptimes {
+        ...StoptimeFields
+      }
+    }
+  }
+  ${STOP_FIELDS}
+  ${STOPTIME_FIELDS}
+`;
+
 const STOPS_DEPARTURES_QUERY = `
   query StopsDepartures($ids: [String!]!, $count: Int!) {
     stops(ids: $ids) {
@@ -163,6 +201,31 @@ export interface StopWithDepartures {
   dropOffOnly: boolean;
 }
 
+// Prochains passages d'une même ligne dans une même direction
+export interface DepartureGroup {
+  line: LineSummary;
+  headsign: string;
+  // Code de l'itinéraire (pattern) : permet de dessiner le parcours sur la carte
+  patternCode: string;
+  departures: Departure[];
+}
+
+export interface StopSummary {
+  stop: Stop;
+  lines: LineSummary[];
+  groups: DepartureGroup[];
+  // Lignes de l'arrêt sans aucun passage à venir (ligne de nuit en journée, ligne saisonnière…)
+  idleLines: LineSummary[];
+}
+
+interface SummaryDto extends StopDto {
+  routes: LineSummary[];
+  stoptimesForPatterns: {
+    pattern: { code: string; headsign: string | null; route: LineSummary };
+    stoptimes: StoptimeDto[];
+  }[];
+}
+
 type BoardDto = StopDto & { stoptimesWithoutPatterns: StoptimeDto[]; passages: { pickupType: string | null }[] };
 type NextDeparturesDto = { gtfsId: string; stoptimesWithoutPatterns: StoptimeDto[] } | null;
 
@@ -217,6 +280,18 @@ export class StopsService {
   }
 
   // null si l'identifiant ne correspond ni à un quai ni à une gare
+  getStopSummary(id: string, perGroup: number): Observable<StopSummary | null> {
+    return this.api
+      .query<{ stop: SummaryDto | null; station: SummaryDto | null }>(STOP_SUMMARY_QUERY, { id, count: perGroup })
+      .pipe(
+        map(({ stop, station }) => {
+          const summary = stop ?? station;
+          return summary ? toSummary(summary, perGroup) : null;
+        })
+      );
+  }
+
+  // null si l'identifiant ne correspond ni à un quai ni à une gare
   getDepartures(id: string): Observable<StopWithDepartures | null> {
     return this.api
       .query<{ stop: BoardDto | null; station: BoardDto | null }>(STOP_DEPARTURES_QUERY, {
@@ -266,6 +341,37 @@ function toDeparture(dto: StoptimeDto): Departure {
     delaySeconds: dto.departureDelay,
     realtime: dto.realtime,
     canceled: dto.realtimeState === 'CANCELED',
+  };
+}
+
+function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
+  const now = Date.now() / 1000;
+  // Une même ligne peut avoir plusieurs itinéraires vers la même destination (variantes) : on les fusionne
+  const groups = new Map<string, DepartureGroup>();
+  for (const { pattern, stoptimes } of dto.stoptimesForPatterns) {
+    const headsign = pattern.headsign ?? '';
+    const key = `${pattern.route.gtfsId}|${headsign}`;
+    const group = groups.get(key) ?? { line: pattern.route, headsign, patternCode: pattern.code, departures: [] };
+    group.departures.push(...stoptimes.map(toDeparture).filter((departure) => departure.departureTime >= now - 60));
+    groups.set(key, group);
+  }
+
+  // L'API ne trie pas les passages : ordre chronologique, puis groupes par prochain départ
+  const upcoming = [...groups.values()]
+    .map((group) => ({
+      ...group,
+      departures: group.departures.sort((a, b) => a.departureTime - b.departureTime).slice(0, perGroup),
+    }))
+    .filter((group) => group.departures.length)
+    .sort((a, b) => a.departures[0].departureTime - b.departures[0].departureTime);
+
+  const running = new Set(upcoming.map((group) => group.line.gtfsId));
+  const lines = sortLines(dto.routes);
+  return {
+    stop: toStop(dto),
+    lines,
+    groups: upcoming,
+    idleLines: lines.filter((line) => !running.has(line.gtfsId)),
   };
 }
 

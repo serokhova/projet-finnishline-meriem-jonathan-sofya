@@ -3,5 +3,6 @@
   bottom: 24px;
   left: 16px;
   z-index: 1001;
-  width: 280px;
+  width: 300px;
+  max-width: calc(100% - 32px);
 }

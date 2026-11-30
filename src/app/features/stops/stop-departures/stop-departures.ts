@@ -56,15 +56,16 @@ export class StopDepartures {
     inject(DestroyRef).onDestroy(() => this.mapService.pinStop(null));
   }
 
-  // Changement d'arrêt (paramètre :id) → nouveau cycle de rafraîchissement toutes les 30 s
-  protected readonly state = toSignal(
-    this.route.paramMap.pipe(
-      map((params) => params.get('id') ?? ''),
-      distinctUntilChanged(),
-      switchMap((id) => this.watchDepartures(id))
-    ),
-    { initialValue: LOADING }
+  private readonly stopId$ = this.route.paramMap.pipe(
+    map((params) => params.get('id') ?? ''),
+    distinctUntilChanged()
   );
+  protected readonly stopId = toSignal(this.stopId$, { initialValue: '' });
+
+  // Changement d'arrêt (paramètre :id) → nouveau cycle de rafraîchissement toutes les 30 s
+  protected readonly state = toSignal(this.stopId$.pipe(switchMap((id) => this.watchDepartures(id))), {
+    initialValue: LOADING,
+  });
 
   private watchDepartures(id: string): Observable<BoardState> {
     let focusedOnMap = false;

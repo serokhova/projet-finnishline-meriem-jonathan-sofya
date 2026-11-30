@@ -1,0 +1,100 @@
+<a routerLink="/stops" class="small text-decoration-none">← Search another stop</a>
+
+@switch (state().status) {
+  @case ('loading') {
+    <div class="d-flex align-items-center gap-2 text-body-secondary small mt-3">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Loading departures…
+    </div>
+  }
+  @case ('not-found') {
+    <div class="alert alert-warning small mt-3 mb-0">This stop does not exist.</div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger small mt-3 mb-0">Departures could not be loaded. Retrying automatically…</div>
+  }
+}
+
+@if (state().summary; as summary) {
+  <div class="d-flex align-items-center gap-2 mt-3">
+    <app-mode-badge [mode]="summary.stop.type" />
+    <h1 class="h4 mb-0 flex-grow-1">{{ summary.stop.name }}</h1>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-warning]="favorites.stops.has(summary.stop.gtfsId)"
+      [class.btn-outline-warning]="!favorites.stops.has(summary.stop.gtfsId)"
+      [attr.aria-label]="favorites.stops.has(summary.stop.gtfsId) ? 'Remove from favorites' : 'Add to favorites'"
+      (click)="favorites.stops.toggle(summary.stop)"
+    >
+      {{ favorites.stops.has(summary.stop.gtfsId) ? '★' : '☆' }}
+    </button>
+  </div>
+
+  @if (summary.lines.length) {
+    <h2 class="h6 mt-3 mb-2">Lines</h2>
+    <div class="d-flex flex-wrap gap-1">
+      @for (line of summary.lines; track line.gtfsId) {
+        <a [routerLink]="['/lines', line.gtfsId]" [attr.aria-label]="'Line ' + line.shortName">
+          <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+        </a>
+      }
+    </div>
+  }
+
+  <h2 class="h6 mt-4 mb-1">Next departures</h2>
+  @if (summary.groups.length) {
+    <p class="form-text mt-0 mb-1">Tap a line to see its route on the map.</p>
+    <ul class="list-unstyled mb-0">
+      @for (group of summary.groups; track group.line.gtfsId + group.headsign) {
+        <li>
+          <button
+            type="button"
+            class="departure-row"
+            [class.active]="shownPattern() === group.patternCode"
+            [attr.aria-pressed]="shownPattern() === group.patternCode"
+            (click)="toggleRoute(group)"
+          >
+            <app-mode-badge class="row-icon" [mode]="group.line.mode" />
+            <span class="flex-grow-1 text-start overflow-hidden">
+              <span class="d-block fw-semibold">{{ group.line.shortName }}</span>
+              <span class="d-block small text-body-secondary text-truncate">to {{ group.headsign }}</span>
+            </span>
+            <span class="text-end text-nowrap">
+              <span class="d-block fw-semibold" [class.text-success]="group.departures[0].realtime">
+                @if (group.departures[0].realtime) {
+                  <span class="live-dot me-1" title="Real-time data"></span>
+                }
+                {{ group.departures[0].departureTime | departureTime: state().updatedAt }}
+              </span>
+              <span class="d-block small text-body-secondary">{{ laterDepartures(group) }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-body-secondary small mb-0">No upcoming departures.</p>
+  }
+
+  @if (summary.idleLines.length) {
+    <details class="small mt-2">
+      <summary class="text-body-secondary">
+        {{ summary.idleLines.length }}
+        {{ summary.idleLines.length === 1 ? 'line is' : 'lines are' }} not running now
+      </summary>
+      <div class="d-flex flex-wrap gap-1 mt-2">
+        @for (line of summary.idleLines; track line.gtfsId) {
+          <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
+        }
+      </div>
+    </details>
+  }
+
+  <a
+    class="d-flex align-items-center gap-2 mt-3 pt-3 border-top text-decoration-none"
+    [routerLink]="['/stops', summary.stop.gtfsId, 'schedule']"
+  >
+    <span class="schedule-icon" aria-hidden="true"></span> Full schedule
+  </a>
+}

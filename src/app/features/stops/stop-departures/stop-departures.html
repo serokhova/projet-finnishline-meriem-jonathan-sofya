@@ -1,4 +1,4 @@
-<a routerLink="/stops" class="small text-decoration-none">← Search another stop</a>
+<a [routerLink]="['/stops', stopId()]" class="small text-decoration-none">← Back to next departures</a>
 
 @switch (state().status) {
   @case ('loading') {

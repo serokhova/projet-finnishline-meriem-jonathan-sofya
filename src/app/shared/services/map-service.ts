@@ -52,7 +52,7 @@ export class MapService implements OnDestroy {
     // `select: false` centre seulement la carte, sans ouvrir la popup (ex. tableau des départs déjà affiché)
     focusStop(stop: Stop, { zoom = 17, select = true }: { zoom?: number; select?: boolean } = {}): void {
         if (this.map && stop.lat != null && stop.lon != null) {
-            this.map.flyTo([stop.lat, stop.lon], zoom, { duration: 0.8 });
+            this.moveTo([stop.lat, stop.lon], zoom);
         }
         if (select) {
             this._selectedStop.set(stop);
@@ -102,7 +102,7 @@ export class MapService implements OnDestroy {
         this.userLatLng = position ? [position.lat, position.lon] : null;
         this.renderUserPosition();
         if (this.map && this.userLatLng) {
-            this.map.flyTo(this.userLatLng, 15, { duration: 0.8 });
+            this.moveTo(this.userLatLng, 15);
         }
     }
 
@@ -155,7 +155,7 @@ export class MapService implements OnDestroy {
         if (!this.map || !this.hasSize() || !points.length) return;
 
         if (points.length === 1) {
-            this.map.flyTo([points[0].lat, points[0].lon], 15, { duration: 0.8 });
+            this.moveTo([points[0].lat, points[0].lon], 15);
         } else {
             const bounds = L.latLngBounds(points.map((point): L.LatLngTuple => [point.lat, point.lon]));
             this.map.flyToBounds(bounds, { padding: [50, 50], maxZoom: 16, duration: 0.8 });
@@ -222,6 +222,16 @@ export class MapService implements OnDestroy {
         const bounds = L.latLngBounds(path.map((point): L.LatLngTuple => [point.lat, point.lon]));
         if (bounds.isValid() && this.hasSize()) {
             this.map.flyToBounds(bounds, { padding: [30, 30], duration: 0.8 });
+        }
+    }
+
+    // Vol animé vers un point ; sans taille (carte pas encore affichée), placement direct
+    private moveTo(center: L.LatLngTuple, zoom: number): void {
+        if (!this.map) return;
+        if (this.hasSize()) {
+            this.map.flyTo(center, zoom, { duration: 0.8 });
+        } else {
+            this.map.setView(center, zoom, { animate: false });
         }
     }
 
