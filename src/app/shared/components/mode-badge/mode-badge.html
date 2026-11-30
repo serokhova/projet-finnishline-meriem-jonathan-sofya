@@ -1,0 +1,8 @@
+@if (icon(); as src) {
+  <img [src]="src" [alt]="label()" class="mode-icon" />
+}
+@if (line()) {
+  <span>{{ line() }}</span>
+} @else {
+  <span class="visually-hidden">{{ label() }}</span>
+}

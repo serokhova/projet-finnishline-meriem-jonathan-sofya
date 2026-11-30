@@ -10,8 +10,29 @@ export const TRANSPORT_MODE_COLORS: Record<TransportMode, string> = {
   FERRY: '#00B9E4',
 };
 
+export const TRANSPORT_MODE_LABELS: Record<TransportMode, string> = {
+  BUS: 'Bus',
+  TRAM: 'Tram',
+  RAIL: 'Train',
+  SUBWAY: 'Metro',
+  FERRY: 'Ferry',
+};
+
 const DEFAULT_MODE_COLOR = '#666';
 
+function isTransportMode(mode?: string): mode is TransportMode {
+  return !!mode && mode in TRANSPORT_MODE_COLORS;
+}
+
 export function modeColor(mode?: string): string {
-  return TRANSPORT_MODE_COLORS[mode as TransportMode] ?? DEFAULT_MODE_COLOR;
+  return isTransportMode(mode) ? TRANSPORT_MODE_COLORS[mode] : DEFAULT_MODE_COLOR;
+}
+
+export function modeLabel(mode?: string): string {
+  return isTransportMode(mode) ? TRANSPORT_MODE_LABELS[mode] : 'Transport';
+}
+
+// Pictogrammes servis depuis public/transport/
+export function modeIcon(mode?: string): string | null {
+  return isTransportMode(mode) ? `transport/${mode.toLowerCase()}.svg` : null;
 }

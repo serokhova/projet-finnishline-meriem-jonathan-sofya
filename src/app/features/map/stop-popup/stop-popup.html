@@ -6,7 +6,7 @@
     </div>
 
     @if (stop.type) {
-      <span class="badge text-bg-primary mb-2">{{ stop.type }}</span>
+      <app-mode-badge class="mb-2" [mode]="stop.type" />
     }
 
     <ul class="list-unstyled small mb-0">
