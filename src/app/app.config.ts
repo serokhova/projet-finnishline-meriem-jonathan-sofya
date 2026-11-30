@@ -3,12 +3,13 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { digitransitKeyInterceptor } from './core/interceptors/digitransit-key-interceptor';
+import { errorInterceptor } from './core/interceptors/error-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([digitransitKeyInterceptor]))
+    provideHttpClient(withInterceptors([digitransitKeyInterceptor, errorInterceptor]))
   ]
 };
