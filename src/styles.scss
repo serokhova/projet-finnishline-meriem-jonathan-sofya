@@ -1,3 +1,70 @@
+// Thème de l'application : palette HSL appliquée à Bootstrap.
+// Bootstrap est chargé déjà compilé (angular.json) : on redéfinit ses variables CSS au lieu de recompiler ses sources Sass.
+$hsl-blue: #007ac9; // bleu HSL (couleur principale, aussi celle des bus)
+$hsl-blue-hover: #0065a8;
+$hsl-blue-active: #00588f;
+$hsl-blue-focus: #80bde4;
+$hsl-blue-rgb: 0, 122, 201;
+
+:root {
+  --bs-primary: #{$hsl-blue};
+  --bs-primary-rgb: #{$hsl-blue-rgb};
+  --bs-primary-text-emphasis: #003153;
+  --bs-primary-bg-subtle: #e5f2fa;
+  --bs-primary-border-subtle: #99cae9;
+  --bs-link-color: #{$hsl-blue};
+  --bs-link-color-rgb: #{$hsl-blue-rgb};
+  --bs-link-hover-color: #{$hsl-blue-active};
+  --bs-link-hover-color-rgb: 0, 88, 143;
+  --bs-focus-ring-color: rgba(#{$hsl-blue-rgb}, 0.25);
+}
+
+// Composants dont Bootstrap fixe la couleur en dur (pas via --bs-primary)
+.btn-primary {
+  --bs-btn-bg: #{$hsl-blue};
+  --bs-btn-border-color: #{$hsl-blue};
+  --bs-btn-hover-bg: #{$hsl-blue-hover};
+  --bs-btn-hover-border-color: #{$hsl-blue-hover};
+  --bs-btn-focus-shadow-rgb: #{$hsl-blue-rgb};
+  --bs-btn-active-bg: #{$hsl-blue-active};
+  --bs-btn-active-border-color: #{$hsl-blue-active};
+  --bs-btn-disabled-bg: #{$hsl-blue};
+  --bs-btn-disabled-border-color: #{$hsl-blue};
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #{$hsl-blue};
+  --bs-btn-border-color: #{$hsl-blue};
+  --bs-btn-hover-bg: #{$hsl-blue};
+  --bs-btn-hover-border-color: #{$hsl-blue};
+  --bs-btn-focus-shadow-rgb: #{$hsl-blue-rgb};
+  --bs-btn-active-bg: #{$hsl-blue};
+  --bs-btn-active-border-color: #{$hsl-blue};
+  --bs-btn-disabled-color: #{$hsl-blue};
+  --bs-btn-disabled-border-color: #{$hsl-blue};
+}
+
+.list-group {
+  --bs-list-group-active-bg: #{$hsl-blue};
+  --bs-list-group-active-border-color: #{$hsl-blue};
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-bg: #{$hsl-blue};
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: $hsl-blue-focus;
+  box-shadow: 0 0 0 0.25rem rgba($hsl-blue, 0.25);
+}
+
+.form-check-input:checked {
+  background-color: $hsl-blue;
+  border-color: $hsl-blue;
+}
+
 // Pastille verte « temps réel » (tableau des départs, favoris)
 .live-dot {
   display: inline-block;

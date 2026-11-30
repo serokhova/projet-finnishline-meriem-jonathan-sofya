@@ -239,7 +239,7 @@ export class MapService implements OnDestroy {
             radius: 8,
             weight: 3,
             color: '#fff',
-            fillColor: '#0d6efd',
+            fillColor: '#007ac9',
             fillOpacity: 1,
             interactive: false,
         }).addTo(this.map);
