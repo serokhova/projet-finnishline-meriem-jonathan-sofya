@@ -1,0 +1,54 @@
+<div class="card">
+  <div class="card-body small">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span aria-hidden="true">📍</span>
+      @if (geo.position(); as position) {
+        <span><span class="text-body-secondary me-1">Your position:</span><strong>{{ position.label }}</strong></span>
+      } @else {
+        <span class="text-body-secondary">Your position is not set yet.</span>
+      }
+    </div>
+
+    @if (notice(); as message) {
+      <div class="alert alert-info py-1 px-2 mb-2">{{ message }}</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-primary" [disabled]="geo.locating()" (click)="locate()">
+        @if (geo.locating()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          Locating…
+        } @else {
+          Use my location
+        }
+      </button>
+
+      <label for="place-select" class="visually-hidden">Choose a place in Helsinki</label>
+      <select
+        id="place-select"
+        class="form-select form-select-sm w-auto"
+        [value]="selectedPlace()"
+        (change)="choosePlace($any($event.target).value)"
+      >
+        <option value="" disabled>Choose a place…</option>
+        @for (place of places; track place.label) {
+          <option [value]="place.label">{{ place.label }}</option>
+        }
+      </select>
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-outline-secondary]="!picking()"
+        [class.btn-secondary]="picking()"
+        (click)="togglePicking()"
+      >
+        {{ picking() ? 'Cancel' : 'Pick on map' }}
+      </button>
+    </div>
+
+    @if (picking()) {
+      <div class="form-text">Click anywhere on the map to set your position.</div>
+    }
+  </div>
+</div>

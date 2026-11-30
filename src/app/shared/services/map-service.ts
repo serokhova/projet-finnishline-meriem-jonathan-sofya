@@ -1,7 +1,9 @@
 import { OnDestroy, Service, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import L from '../utils/leaflet-vectorgrid';
 import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
+import { LatLon } from '../../core/models/lat-lon';
 import { modeColor } from '../constants/transport-modes';
 
 // Une instance par carte : à déclarer dans les `providers` du composant qui affiche la carte.
@@ -12,6 +14,10 @@ export class MapService implements OnDestroy {
     private apiStopsUrl = 'https://cdn.digitransit.fi/map/v3/hsl/en/stops,stations';
     private map?: L.Map;
 
+    // Position de l'utilisateur, mémorisée pour être redessinée si la carte est recréée
+    private userLatLng: L.LatLngTuple | null = null;
+    private userMarker?: L.CircleMarker;
+
     // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
@@ -21,8 +27,6 @@ export class MapService implements OnDestroy {
     }
 
     // Centre la carte sur un arrêt (ex. résultat de recherche) et l'affiche dans la popup.
-    // flyTo (animé) plutôt que setView : un saut de zoom instantané laisse les anciennes
-    // tuiles vectorielles agrandies à l'écran.
     // `select: false` centre seulement la carte, sans ouvrir la popup (ex. tableau des départs déjà affiché)
     focusStop(stop: Stop, { zoom = 17, select = true }: { zoom?: number; select?: boolean } = {}): void {
         if (this.map && stop.lat != null && stop.lon != null) {
@@ -51,13 +55,78 @@ export class MapService implements OnDestroy {
         ).addTo(this.map);
 
         this.displayStops();
+        this.renderUserPosition();
 
         return this.map;
+    }
+
+    // Affiche le point bleu « vous êtes ici » et centre la carte dessus
+    showUserPosition(position: LatLon | null): void {
+        this.userLatLng = position ? [position.lat, position.lon] : null;
+        this.renderUserPosition();
+        if (this.map && this.userLatLng) {
+            this.map.flyTo(this.userLatLng, 15, { duration: 0.8 });
+        }
+    }
+
+    // Émet le prochain point cliqué sur la carte, puis se termine. Se désabonner annule la sélection.
+    // On écoute le clic DOM du conteneur : à partir du zoom 13, la couche vectorielle des arrêts
+    // capte les clics et l'événement 'click' de la carte Leaflet n'est plus émis.
+    pickLocation(): Observable<LatLon> {
+        return new Observable<LatLon>((subscriber) => {
+            const map = this.map;
+            if (!map) {
+                subscriber.complete();
+                return;
+            }
+
+            const container = map.getContainer();
+            // Un glisser-déposer de la carte se termine aussi par un clic : on l'ignore
+            let dragged = false;
+            const onDragStart = () => (dragged = true);
+
+            const onClick = (e: MouseEvent) => {
+                const onControl = (e.target as HTMLElement).closest('.leaflet-control');
+                if (onControl || dragged) {
+                    dragged = false;
+                    return;
+                }
+
+                const latlng = map.mouseEventToLatLng(e);
+                subscriber.next({ lat: latlng.lat, lon: latlng.lng });
+                subscriber.complete();
+            };
+
+            container.style.cursor = 'crosshair';
+            container.addEventListener('click', onClick);
+            map.on('dragstart', onDragStart);
+
+            return () => {
+                container.removeEventListener('click', onClick);
+                map.off('dragstart', onDragStart);
+                container.style.cursor = '';
+            };
+        });
     }
 
     ngOnDestroy(): void {
         this.map?.remove();
         this.map = undefined;
+    }
+
+    private renderUserPosition(): void {
+        this.userMarker?.remove();
+        this.userMarker = undefined;
+        if (!this.map || !this.userLatLng) return;
+
+        this.userMarker = L.circleMarker(this.userLatLng, {
+            radius: 8,
+            weight: 3,
+            color: '#fff',
+            fillColor: '#0d6efd',
+            fillOpacity: 1,
+            interactive: false,
+        }).addTo(this.map);
     }
 
     // Couche vectorielle des arrêts (stops) et gares (stations) de Digitransit
