@@ -1,11 +1,11 @@
 <div class="card">
   <div class="card-body small">
-    <div class="d-flex align-items-center gap-2 mb-2">
+    <div class="inline-row mb-2">
       <span aria-hidden="true">📍</span>
       @if (geo.position(); as position) {
         <span><span class="text-body-secondary me-1">Your position:</span><strong>{{ position.label }}</strong></span>
       } @else {
-        <span class="text-body-secondary">Your position is not set yet.</span>
+        <span class="text-body-secondary">Your position is not set yet</span>
       }
     </div>
 
@@ -13,7 +13,7 @@
       <div class="alert alert-info py-1 px-2 mb-2">{{ message }}</div>
     }
 
-    <div class="d-flex flex-wrap gap-2">
+    <div class="button-row">
       <button type="button" class="btn btn-sm btn-primary" [disabled]="geo.locating()" (click)="locate()">
         @if (geo.locating()) {
           <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

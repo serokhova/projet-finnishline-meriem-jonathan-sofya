@@ -1,6 +1,6 @@
 <div class="card shadow">
   <div class="card-body p-3">
-    <div class="d-flex align-items-center gap-2">
+    <div class="inline-row">
       <app-mode-badge [mode]="stop().type" />
       <h2 class="h6 mb-0 flex-grow-1 text-truncate">{{ stop().name }}</h2>
       <button type="button" class="btn-close" aria-label="Close" (click)="closed.emit()"></button>
@@ -12,9 +12,8 @@
       </a>
       <button
         type="button"
-        class="btn btn-sm"
-        [class.btn-warning]="isFavorite()"
-        [class.btn-outline-warning]="!isFavorite()"
+        class="btn btn-sm favorite-button"
+        [class.is-favorite]="isFavorite()"
         (click)="favoriteToggled.emit()"
       >
         {{ isFavorite() ? '★ In favorites' : '☆ Add to favorites' }}
@@ -23,10 +22,10 @@
 
     <!-- Autres arrêts au même poteau (ex. bus et tram) -->
     @if (alsoHere().length) {
-      <div class="d-flex flex-wrap align-items-center gap-1 mt-2 pt-2 border-top small">
+      <div class="badge-list mt-2 pt-2 border-top small">
         <span class="text-body-secondary">Also here:</span>
         @for (other of alsoHere(); track other.gtfsId) {
-          <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 py-0" (click)="switched.emit(other)">
+          <button type="button" class="btn btn-sm btn-light also-here-button" (click)="switched.emit(other)">
             <app-mode-badge [mode]="other.type" />
             {{ modeLabel(other.type) }} stop
           </button>

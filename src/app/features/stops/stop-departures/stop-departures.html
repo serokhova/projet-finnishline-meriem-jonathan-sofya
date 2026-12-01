@@ -1,17 +1,17 @@
-<a [routerLink]="['/stops', stopId()]" class="small text-decoration-none">← Back to next departures</a>
+<a [routerLink]="['/stops', stopId()]" class="back-link">← Back to next departures</a>
 
 @switch (state().status) {
   @case ('loading') {
-    <div class="d-flex align-items-center gap-2 text-body-secondary small mt-3">
+    <div class="loading-status mt-3">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
       Loading departures…
     </div>
   }
   @case ('not-found') {
-    <div class="alert alert-warning small mt-3 mb-0">This stop does not exist.</div>
+    <div class="alert alert-warning compact-alert mt-3">This stop does not exist.</div>
   }
   @case ('error') {
-    <div class="alert alert-danger small mt-3 mb-0">Departures could not be loaded. Retrying automatically…</div>
+    <div class="alert alert-danger compact-alert mt-3">Departures could not be loaded. Retrying automatically…</div>
   }
 }
 
@@ -20,7 +20,7 @@
     <app-mode-badge [mode]="data.stop.type" />
     <div class="flex-grow-1">
       <h1 class="h4 mb-0">{{ data.stop.name }}</h1>
-      <div class="small text-body-secondary">
+      <div class="muted-note">
         {{ data.stop.code }}
         @if (data.stop.platform) {
           · platform {{ data.stop.platform }}
@@ -29,9 +29,8 @@
     </div>
     <button
       type="button"
-      class="btn btn-sm"
-      [class.btn-warning]="favorites.stops.has(data.stop.gtfsId)"
-      [class.btn-outline-warning]="!favorites.stops.has(data.stop.gtfsId)"
+      class="btn btn-sm favorite-button"
+      [class.is-favorite]="favorites.stops.has(data.stop.gtfsId)"
       [attr.aria-label]="favorites.stops.has(data.stop.gtfsId) ? 'Remove from favorites' : 'Add to favorites'"
       (click)="favorites.stops.toggle(data.stop)"
     >
@@ -39,7 +38,7 @@
     </button>
   </div>
 
-  <p class="small text-body-secondary mt-2 mb-2">
+  <p class="muted-note mt-2 mb-2">
     @if (state().stale) {
       <span class="text-danger">Refresh failed, showing data from {{ state().updatedAt | helsinkiTime: true }}.</span>
     } @else {
@@ -54,11 +53,11 @@
       the other platforms of {{ data.stop.name }}.
     </div>
   } @else if (data.departures.length === 0) {
-    <p class="text-body-secondary small">No upcoming departures from this stop.</p>
+    <p class="muted-note">No upcoming departures from this stop.</p>
   } @else {
     <table class="table table-sm align-middle mb-0">
       <thead>
-        <tr class="small text-body-secondary">
+        <tr class="muted-note">
           <th scope="col">Line</th>
           <th scope="col">Destination</th>
           <th scope="col" class="text-end">Departs</th>

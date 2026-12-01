@@ -1,70 +1,144 @@
-// Palette HSL : Bootstrap étant chargé compilé, on redéfinit ses variables CSS
-$hsl-blue: #007ac9; // bleu HSL (couleur principale, aussi celle des bus)
-$hsl-blue-hover: #0065a8;
-$hsl-blue-active: #00588f;
-$hsl-blue-focus: #80bde4;
-$hsl-blue-rgb: 0, 122, 201;
+@use 'variables' as *;
+
+// ---------- Thème HSL : Bootstrap étant chargé compilé, on redéfinit ses variables CSS ----------
 
 :root {
-  --bs-primary: #{$hsl-blue};
-  --bs-primary-rgb: #{$hsl-blue-rgb};
-  --bs-primary-text-emphasis: #003153;
-  --bs-primary-bg-subtle: #e5f2fa;
-  --bs-primary-border-subtle: #99cae9;
-  --bs-link-color: #{$hsl-blue};
-  --bs-link-color-rgb: #{$hsl-blue-rgb};
-  --bs-link-hover-color: #{$hsl-blue-active};
+  --bs-primary: #{$brand-blue};
+  --bs-primary-rgb: #{$brand-blue-rgb};
+  --bs-primary-text-emphasis: #{$brand-blue-dark-text};
+  --bs-primary-bg-subtle: #{$brand-blue-light-bg};
+  --bs-primary-border-subtle: #{$brand-blue-light-border};
+  --bs-link-color: #{$brand-blue};
+  --bs-link-color-rgb: #{$brand-blue-rgb};
+  --bs-link-hover-color: #{$brand-blue-pressed};
   --bs-link-hover-color-rgb: 0, 88, 143;
-  --bs-focus-ring-color: rgba(#{$hsl-blue-rgb}, 0.25);
+  --bs-focus-ring-color: rgba(#{$brand-blue-rgb}, 0.25);
 }
 
 // Composants dont Bootstrap fixe la couleur en dur (pas via --bs-primary)
 .btn-primary {
-  --bs-btn-bg: #{$hsl-blue};
-  --bs-btn-border-color: #{$hsl-blue};
-  --bs-btn-hover-bg: #{$hsl-blue-hover};
-  --bs-btn-hover-border-color: #{$hsl-blue-hover};
-  --bs-btn-focus-shadow-rgb: #{$hsl-blue-rgb};
-  --bs-btn-active-bg: #{$hsl-blue-active};
-  --bs-btn-active-border-color: #{$hsl-blue-active};
-  --bs-btn-disabled-bg: #{$hsl-blue};
-  --bs-btn-disabled-border-color: #{$hsl-blue};
+  --bs-btn-bg: #{$brand-blue};
+  --bs-btn-border-color: #{$brand-blue};
+  --bs-btn-hover-bg: #{$brand-blue-hover};
+  --bs-btn-hover-border-color: #{$brand-blue-hover};
+  --bs-btn-focus-shadow-rgb: #{$brand-blue-rgb};
+  --bs-btn-active-bg: #{$brand-blue-pressed};
+  --bs-btn-active-border-color: #{$brand-blue-pressed};
+  --bs-btn-disabled-bg: #{$brand-blue};
+  --bs-btn-disabled-border-color: #{$brand-blue};
 }
 
 .btn-outline-primary {
-  --bs-btn-color: #{$hsl-blue};
-  --bs-btn-border-color: #{$hsl-blue};
-  --bs-btn-hover-bg: #{$hsl-blue};
-  --bs-btn-hover-border-color: #{$hsl-blue};
-  --bs-btn-focus-shadow-rgb: #{$hsl-blue-rgb};
-  --bs-btn-active-bg: #{$hsl-blue};
-  --bs-btn-active-border-color: #{$hsl-blue};
-  --bs-btn-disabled-color: #{$hsl-blue};
-  --bs-btn-disabled-border-color: #{$hsl-blue};
+  --bs-btn-color: #{$brand-blue};
+  --bs-btn-border-color: #{$brand-blue};
+  --bs-btn-hover-bg: #{$brand-blue};
+  --bs-btn-hover-border-color: #{$brand-blue};
+  --bs-btn-focus-shadow-rgb: #{$brand-blue-rgb};
+  --bs-btn-active-bg: #{$brand-blue};
+  --bs-btn-active-border-color: #{$brand-blue};
+  --bs-btn-disabled-color: #{$brand-blue};
+  --bs-btn-disabled-border-color: #{$brand-blue};
 }
 
 .list-group {
-  --bs-list-group-active-bg: #{$hsl-blue};
-  --bs-list-group-active-border-color: #{$hsl-blue};
+  --bs-list-group-active-bg: #{$brand-blue};
+  --bs-list-group-active-border-color: #{$brand-blue};
 }
 
 .dropdown-menu {
-  --bs-dropdown-link-active-bg: #{$hsl-blue};
+  --bs-dropdown-link-active-bg: #{$brand-blue};
 }
 
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-  border-color: $hsl-blue-focus;
-  box-shadow: 0 0 0 0.25rem rgba($hsl-blue, 0.25);
+  border-color: $brand-blue-focus-border;
+  box-shadow: 0 0 0 0.25rem rgba($brand-blue, 0.25);
 }
 
 .form-check-input:checked {
-  background-color: $hsl-blue;
-  border-color: $hsl-blue;
+  background-color: $brand-blue;
+  border-color: $brand-blue;
 }
 
-// Pastille verte « temps réel » (tableau des départs, favoris)
+// ---------- Classes partagées par plusieurs pages ----------
+
+// Petit texte gris (dates, compteurs, aides)
+.muted-note {
+  color: var(--bs-secondary-color);
+  font-size: 0.875em;
+}
+
+// Ligne « spinner + Chargement… »
+.loading-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875em;
+}
+
+// Lien « ← Retour » en tête de page
+.back-link {
+  font-size: 0.875em;
+  text-decoration: none;
+}
+
+// Éléments alignés sur une ligne : icône, texte, bouton
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// Rangée de boutons qui passe à la ligne
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// Suite de badges de lignes
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+// Badge clair : code d'arrêt, type de perturbation, « +N »
+.neutral-badge {
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  background-color: var(--bs-light);
+  color: var(--bs-body-color);
+}
+
+// Message d'état (erreur, arrêt introuvable) dans le panneau
+.compact-alert {
+  margin-bottom: 0;
+  font-size: 0.875em;
+}
+
+// Bouton ☆ / ★ ; `.is-favorite` quand l'élément est enregistré
+.favorite-button {
+  --bs-btn-color: #{$favorite-yellow};
+  --bs-btn-border-color: #{$favorite-yellow};
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: #{$favorite-yellow};
+  --bs-btn-hover-border-color: #{$favorite-yellow};
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: #{$favorite-yellow};
+  --bs-btn-active-border-color: #{$favorite-yellow};
+
+  &.is-favorite {
+    --bs-btn-color: #000;
+    --bs-btn-bg: #{$favorite-yellow};
+    --bs-btn-hover-bg: #{$favorite-yellow-hover};
+    --bs-btn-hover-border-color: #{$favorite-yellow-hover};
+  }
+}
+
+// Pastille verte « temps réel »
 .live-dot {
   display: inline-block;
   width: 0.5rem;
@@ -80,22 +154,21 @@ $hsl-blue-rgb: 0, 122, 201;
   }
 }
 
-// Marqueurs A / B du calculateur d'itinéraire
+// ---------- Marqueurs Leaflet (créés hors des composants Angular) ----------
+
+// Points A / B du calculateur d'itinéraire
 .endpoint-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: #212529;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  @include round-map-marker(3px);
+  background: $journey-endpoint-color;
   color: #fff;
   font-weight: 700;
   font-size: 0.85rem;
 }
 
-// Repère de l'arrêt sélectionné (couleur : --stop-color)
+// Repère de l'arrêt sélectionné (couleur : --selected-stop-color)
 .stop-pin {
+  --pin-color: var(--selected-stop-color, #{$brand-blue});
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -117,8 +190,8 @@ $hsl-blue-rgb: 0, 122, 201;
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background-color: var(--stop-color, #{$hsl-blue});
-  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  background-color: var(--pin-color);
+  box-shadow: $selected-stop-shadow;
 
   &::after {
     content: '';
@@ -127,13 +200,11 @@ $hsl-blue-rgb: 0, 122, 201;
     left: 50%;
     transform: translateX(-50%);
     border: 7px solid transparent;
-    border-top-color: var(--stop-color, #{$hsl-blue});
+    border-top-color: var(--pin-color);
   }
 
   img {
-    width: 28px;
-    height: 28px;
-    filter: brightness(0) invert(1);
+    @include white-pictogram(28px);
   }
 }
 
@@ -141,10 +212,10 @@ $hsl-blue-rgb: 0, 122, 201;
   width: 10px;
   height: 10px;
   margin-top: auto;
-  border: 2px solid #fff;
+  border: 2px solid $marker-outline-color;
   border-radius: 50%;
-  background-color: var(--stop-color, #{$hsl-blue});
-  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  background-color: var(--pin-color);
+  box-shadow: $selected-stop-shadow;
 }
 
 @keyframes stop-pin-drop {
@@ -154,26 +225,19 @@ $hsl-blue-rgb: 0, 122, 201;
   }
 }
 
-// Véhicule en temps réel ; flèche orientée par --vehicle-heading
+// Véhicule en temps réel ; flèche orientée par --vehicle-heading-angle
 .vehicle-marker {
   position: relative;
 }
 
 .vehicle-marker__body {
+  @include round-map-marker(2px);
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background-color: #000;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  background-color: $live-vehicle-color;
 
   img {
-    width: 16px;
-    height: 16px;
-    filter: brightness(0) invert(1);
+    @include white-pictogram(16px);
   }
 }
 
@@ -181,7 +245,7 @@ $hsl-blue-rgb: 0, 122, 201;
   position: absolute;
   inset: -7px;
   display: none;
-  transform: rotate(var(--vehicle-heading, 0deg));
+  transform: rotate(var(--vehicle-heading-angle, 0deg));
 
   &::before {
     content: '';
@@ -191,7 +255,7 @@ $hsl-blue-rgb: 0, 122, 201;
     transform: translateX(-50%);
     border: 5px solid transparent;
     border-top: 0;
-    border-bottom: 7px solid #000;
+    border-bottom: 7px solid $live-vehicle-color;
   }
 }
 

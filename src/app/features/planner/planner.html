@@ -1,6 +1,6 @@
 <h1 class="h4 mb-3">Plan a journey</h1>
 
-<div class="d-flex align-items-center gap-2">
+<div class="inline-row">
   <div class="flex-grow-1 d-flex flex-column gap-2">
     <app-place-autocomplete inputId="planner-from" label="From" [allowCurrentPosition]="true" [(place)]="origin" />
     <app-place-autocomplete inputId="planner-to" label="To" [allowCurrentPosition]="true" [(place)]="destination" />
@@ -17,13 +17,12 @@
 </div>
 
 @if (!origin() || !destination()) {
-  <p class="form-text mt-2">Choose a departure and a destination: type an address, a stop or a place, or use your position.</p>
+  <p class="form-text mt-2">Select your departure and destination by typing in an address, stop or place, or using your current location.</p>
 } @else {
   <button
     type="button"
-    class="btn btn-sm mt-2"
-    [class.btn-warning]="isTripFavorite()"
-    [class.btn-outline-warning]="!isTripFavorite()"
+    class="btn btn-sm favorite-button mt-2"
+    [class.is-favorite]="isTripFavorite()"
     (click)="toggleTripFavorite()"
   >
     {{ isTripFavorite() ? '★ Saved to favorites' : '☆ Save this trip' }}
@@ -32,25 +31,25 @@
 
 @switch (state().status) {
   @case ('loading') {
-    <div class="d-flex align-items-center gap-2 text-body-secondary small mt-3">
+    <div class="loading-status mt-3">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
       Looking for journeys…
     </div>
   }
   @case ('error') {
-    <div class="alert alert-danger small mt-3 mb-0">
+    <div class="alert alert-danger compact-alert mt-3">
       No journey could be planned between these places.
       <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="searchAgain()">Try again</button>
     </div>
   }
   @case ('done') {
-    <div class="d-flex align-items-baseline mt-3 mb-2 small text-body-secondary">
+    <div class="d-flex align-items-baseline mt-3 mb-2 muted-note">
       <span class="flex-grow-1">Leaving now · searched at {{ state().searchedAt | helsinkiTime }} (Helsinki time)</span>
       <button type="button" class="btn btn-link btn-sm p-0" (click)="searchAgain()">Search again</button>
     </div>
 
     @if (state().itineraries.length === 0) {
-      <p class="text-body-secondary small">No journey found. Try places further apart or a different destination.</p>
+      <p class="muted-note">No journey found. Try places further apart or a different destination.</p>
     } @else {
       <div class="list-group mb-3">
         @for (itinerary of state().itineraries; track $index; let i = $index) {
@@ -68,7 +67,7 @@
               <span class="fw-semibold">{{ itinerary.duration | duration }}</span>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center gap-1 my-1">
+            <div class="badge-list my-1">
               @for (leg of itinerary.legs; track $index; let last = $last) {
                 @if (leg.line) {
                   <app-mode-badge [mode]="leg.mode" [line]="leg.line.shortName" />
@@ -102,7 +101,7 @@
               <span class="fw-semibold text-nowrap">{{ leg.start | helsinkiTime }}</span>
               <div class="flex-grow-1">
                 @if (leg.line; as line) {
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <div class="inline-row flex-wrap">
                     <a [routerLink]="['/lines', line.gtfsId]" [attr.aria-label]="'Line ' + line.shortName">
                       <app-mode-badge [mode]="leg.mode" [line]="line.shortName" />
                     </a>

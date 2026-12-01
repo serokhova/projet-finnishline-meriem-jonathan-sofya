@@ -1,0 +1,48 @@
+// Couleur principale de l'app
+$brand-blue: #007ac9;
+$brand-blue-rgb: 0, 122, 201;
+$brand-blue-hover: #0065a8;
+$brand-blue-pressed: #00588f;
+$brand-blue-dark-text: #003153;
+$brand-blue-light-bg: #e5f2fa;
+$brand-blue-light-border: #99cae9;
+$brand-blue-focus-border: #80bde4;
+
+// Jaune des boutons « favori » 
+$favorite-yellow: #ffc107;
+$favorite-yellow-hover: #ffca2c;
+
+// Marqueurs de la carte
+$marker-outline-color: #fff;
+$marker-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+$selected-stop-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+$journey-endpoint-color: #212529;
+$live-vehicle-color: #000;
+
+// Pastille de ligne (badge de mode, carte de survol)
+$line-badge-font-size: 0.85rem;
+
+// Pictogramme sombre affiché en blanc sur fond coloré
+@mixin white-pictogram($size) {
+  width: $size;
+  height: $size;
+  filter: brightness(0) invert(1);
+}
+
+// Rond blanc cerclé avec ombre, contenu centré (marqueurs A/B, véhicules)
+@mixin round-map-marker($outline-width) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: $outline-width solid $marker-outline-color;
+  border-radius: 50%;
+  box-shadow: $marker-shadow;
+}
+
+@mixin line-badge {
+  padding: 0.15rem 0.45rem;
+  color: #fff;
+  font-weight: 600;
+  font-size: $line-badge-font-size;
+  white-space: nowrap;
+}

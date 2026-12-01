@@ -6,3 +6,13 @@
   width: 300px;
   max-width: calc(100% - 32px);
 }
+
+// Bascule vers un autre arrêt au même endroit (ex. bus et tram)
+.also-here-button {
+  --bs-btn-padding-y: 0;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-color: var(--bs-border-color);
+}

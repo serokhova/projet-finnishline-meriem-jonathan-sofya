@@ -5,8 +5,8 @@
     <app-stop-hover-card
       [stop]="hovered.stop"
       [colocated]="hovered.colocated"
-      [style.left.px]="hovered.x"
-      [style.top.px]="hovered.y"
+      [style.--hover-card-left.px]="hovered.x"
+      [style.--hover-card-top.px]="hovered.y"
       [class.below]="hovered.y < 120"
     />
   }

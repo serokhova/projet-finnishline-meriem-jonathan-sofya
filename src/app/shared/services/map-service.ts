@@ -192,7 +192,7 @@ export class MapService implements OnDestroy {
             }
             const element = marker.getElement();
             element?.classList.toggle('vehicle-marker--moving', vehicle.heading != null);
-            element?.style.setProperty('--vehicle-heading', `${vehicle.heading ?? 0}deg`);
+            element?.style.setProperty('--vehicle-heading-angle', `${vehicle.heading ?? 0}deg`);
             marker.setTooltipContent(vehicleLabel(vehicle));
         }
         for (const [id, marker] of this.vehicleMarkers) {
@@ -316,7 +316,7 @@ export class MapService implements OnDestroy {
         });
         this.highlightMarker = L.marker([stop.lat, stop.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 })
             .addTo(this.map);
-        this.highlightMarker.getElement()?.style.setProperty('--stop-color', modeColor(stop.type));
+        this.highlightMarker.getElement()?.style.setProperty('--selected-stop-color', modeColor(stop.type));
     }
 
     private renderUserPosition(): void {

@@ -15,8 +15,8 @@
 
 @if (favorites.isEmpty()) {
   <div class="card card-body small">
-    <p class="mb-2">You have no favorites yet. Use the ☆ button on a stop, a line or a journey to save it here.</p>
-    <div class="d-flex flex-wrap gap-2">
+    <p class="mb-2">No favourites yet! Use the ☆ icon on a stop, line or journey to save it here.</p>
+    <div class="button-row">
       <a routerLink="/stops" class="btn btn-outline-primary btn-sm">Find a stop</a>
       <a routerLink="/lines" class="btn btn-outline-primary btn-sm">Find a line</a>
       <a routerLink="/planner" class="btn btn-outline-primary btn-sm">Plan a journey</a>
@@ -27,7 +27,7 @@
     <div class="d-flex align-items-baseline mt-3 mb-2">
       <h2 class="h6 mb-0 flex-grow-1">Stops</h2>
       @if (departures().updatedAt) {
-        <span class="small text-body-secondary">
+        <span class="muted-note">
           <span class="live-dot"></span> updated {{ departures().updatedAt | helsinkiTime }}
         </span>
       }
@@ -35,7 +35,7 @@
     <ul class="list-group">
       @for (stop of favorites.stops.items(); track stop.gtfsId) {
         <li class="list-group-item small">
-          <div class="d-flex align-items-center gap-2">
+          <div class="inline-row">
             <app-mode-badge [mode]="stop.type" />
             <a class="flex-grow-1 text-reset fw-semibold" [routerLink]="['/stops', stop.gtfsId]">
               {{ stop.name }}
@@ -63,7 +63,7 @@
               @if (next.length) {
                 <ul class="list-unstyled mb-0 mt-1">
                   @for (departure of next; track departure.tripId) {
-                    <li class="d-flex align-items-center gap-2 mt-1">
+                    <li class="inline-row mt-1">
                       <app-mode-badge [mode]="departure.mode" [line]="departure.line" />
                       <span class="flex-grow-1 text-truncate" [class.text-decoration-line-through]="departure.canceled">
                         {{ departure.headsign }}
@@ -95,7 +95,7 @@
       @for (line of favorites.lines.items(); track line.gtfsId) {
         @let alerts = lineAlerts(line.gtfsId);
         <li class="list-group-item small">
-          <div class="d-flex align-items-center gap-2">
+          <div class="inline-row">
             <app-mode-badge [mode]="line.mode" [line]="line.shortName" />
             <a class="flex-grow-1 text-reset" [routerLink]="['/lines', line.gtfsId]">{{ line.longName }}</a>
             @if (!alerts.length) {
@@ -118,7 +118,7 @@
     <h2 class="h6 mt-3">Journeys</h2>
     <ul class="list-group">
       @for (trip of favorites.trips.items(); track trip.id) {
-        <li class="list-group-item d-flex align-items-center gap-2 small">
+        <li class="list-group-item inline-row small">
           <a class="flex-grow-1 text-reset" routerLink="/planner" [queryParams]="{ trip: trip.id }">
             <span class="fw-semibold">{{ trip.origin.label }}</span> →
             <span class="fw-semibold">{{ trip.destination.label }}</span>

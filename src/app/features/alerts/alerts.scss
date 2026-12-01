@@ -1,0 +1,15 @@
+// Bord gauche coloré selon la gravité (info par défaut)
+.alert-card {
+  margin-bottom: 0.5rem;
+  border: 0;
+  border-left: 4px solid var(--bs-info);
+  box-shadow: var(--bs-box-shadow-sm);
+
+  &--warning {
+    border-left-color: var(--bs-warning);
+  }
+
+  &--severe {
+    border-left-color: var(--bs-danger);
+  }
+}

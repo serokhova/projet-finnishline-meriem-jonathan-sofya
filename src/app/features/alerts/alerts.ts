@@ -23,6 +23,7 @@ interface AlertsState {
   selector: 'app-alerts',
   imports: [FormsModule, RouterLink, ModeBadge, HelsinkiDateTimePipe, HelsinkiTimePipe],
   templateUrl: './alerts.html',
+  styleUrl: './alerts.scss',
 })
 export class Alerts {
   private readonly alertsService = inject(AlertsService);

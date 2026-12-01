@@ -5,7 +5,7 @@ import { GeolocationService, HELSINKI_PLACES } from '../../../core/services/geol
 import { MapService } from '../../services/map-service';
 
 const FALLBACK_NOTICES = {
-  'outside-area': 'You are outside the HSL area, so Helsinki city centre is used instead.',
+  'outside-area': 'As you are outside the HSL area, Helsinki city centre is used instead.',
   denied: 'Location access was refused, so Helsinki city centre is used instead.',
   unavailable: 'Your location could not be determined, so Helsinki city centre is used instead.',
 } as const;

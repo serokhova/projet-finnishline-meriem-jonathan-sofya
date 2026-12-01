@@ -6,7 +6,7 @@ import { modeColor, modeIcon, modeLabel } from '../../constants/transport-modes'
   templateUrl: './mode-badge.html',
   styleUrl: './mode-badge.scss',
   host: {
-    '[style.background-color]': 'color()',
+    '[style.--mode-color]': 'color()',
     '[attr.title]': 'label()',
   },
 })
