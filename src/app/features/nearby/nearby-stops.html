@@ -39,7 +39,6 @@
     } @else {
       <div class="list-group">
         @for (nearby of state().stops; track nearby.stop.gtfsId) {
-          <!-- Pas de lien englobant : le nom mène au tableau des départs, chaque pastille à sa ligne -->
           <div class="list-group-item">
             <a class="d-flex align-items-center gap-2 text-reset text-decoration-none" [routerLink]="['/stops', nearby.stop.gtfsId]">
               <app-mode-badge [mode]="nearby.stop.type" />

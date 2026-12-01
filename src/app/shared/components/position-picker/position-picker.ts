@@ -10,7 +10,6 @@ const FALLBACK_NOTICES = {
   unavailable: 'Your location could not be determined, so Helsinki city centre is used instead.',
 } as const;
 
-// Choix de la position de l'utilisateur : GPS, lieu prédéfini ou clic sur la carte
 @Component({
   selector: 'app-position-picker',
   templateUrl: './position-picker.html',
@@ -29,7 +28,6 @@ export class PositionPicker {
     return reason ? FALLBACK_NOTICES[reason] : null;
   });
 
-  // Valeur affichée dans la liste déroulante : le lieu choisi, sinon l'option vide
   protected readonly selectedPlace = computed(() => {
     const position = this.geo.position();
     return position?.source === 'manual' && this.places.some((place) => place.label === position.label)

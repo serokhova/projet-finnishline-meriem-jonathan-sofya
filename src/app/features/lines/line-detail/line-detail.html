@@ -40,6 +40,14 @@
     Towards {{ pattern.headsign }}
     <span class="fw-normal text-body-secondary small">· {{ pattern.stops.length }} stops</span>
   </h2>
+  <p class="small text-body-secondary mb-2">
+    @if (vehicles().length) {
+      <span class="live-dot me-1"></span>
+      {{ vehicles().length }} {{ vehicles().length === 1 ? 'vehicle' : 'vehicles' }} on the move, shown live on the map
+    } @else {
+      No vehicle on this route right now.
+    }
+  </p>
   <div class="list-group list-group-numbered">
     @for (stop of pattern.stops; track $index) {
       <a

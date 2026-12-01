@@ -40,7 +40,6 @@ const ALERTS_QUERY = `
   }
 `;
 
-// Réponses brutes de l'API
 interface TranslationDto {
   language: string | null;
   text: string;
@@ -71,7 +70,7 @@ const SEVERITY_ORDER: Record<string, number> = { SEVERE: 0, WARNING: 1, INFO: 2 
 export class AlertsService {
   private readonly api = inject(DigitransitApi);
 
-  // Perturbations en cours ou annoncées, les plus graves puis les plus proches en premier
+  // Les plus graves, puis les plus proches en premier
   getAlerts(): Observable<TrafficAlert[]> {
     return this.api.query<{ alerts: AlertDto[] }>(ALERTS_QUERY).pipe(
       map(({ alerts }) =>

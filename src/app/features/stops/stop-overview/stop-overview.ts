@@ -123,13 +123,12 @@ export class StopOverview {
         )
       ),
       scan((previous, next) => (next.status === 'error' && previous.summary ? previous : next)),
-      // Arrêt inexistant
+      // Arrêt inexistant : inutile de continuer à interroger l'API
       takeWhile((state) => state.status !== 'not-found', true),
       tap((state) => {
         if (!focusedOnMap && state.summary) {
           focusedOnMap = true;
           this.mapService.focusStop(state.summary.stop, { select: false });
-          // Onglet : « Kamppi · H1241 — Finnish Line »
           this.pageTitle.setPageTitle(this.pageTitle.forStop(state.summary.stop));
         }
       }),

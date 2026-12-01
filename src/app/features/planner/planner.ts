@@ -41,7 +41,6 @@ export class Planner {
 
   protected readonly delayThreshold = DELAY_THRESHOLD_S;
 
-  // Départ : la position de l'utilisateur si elle est déjà connue
   protected readonly origin = signal<Place | null>(this.currentPosition());
   protected readonly destination = signal<Place | null>(null);
 
@@ -51,10 +50,9 @@ export class Planner {
     return !!origin && !!destination && this.favorites.trips.has(this.favorites.tripId(origin, destination));
   });
 
-  // « Search again » : relance la recherche avec l'heure actuelle
   private readonly refresh$ = new Subject<void>();
 
-  // Nouvelle recherche dès que départ et arrivée sont choisis
+  // switchMap : une nouvelle recherche annule la précédente
   protected readonly state = toSignal(
     combineLatest([toObservable(this.origin), toObservable(this.destination), this.refresh$.pipe(startWith(undefined))]).pipe(
       switchMap(([origin, destination]) => (origin && destination ? this.search(origin, destination) : of(IDLE)))
@@ -62,7 +60,6 @@ export class Planner {
     { initialValue: IDLE }
   );
 
-  // Option affichée en détail et sur la carte 
   protected readonly selectedIndex = linkedSignal<number>(() => (this.state().itineraries.length ? 0 : -1));
   protected readonly selected = computed(() => this.state().itineraries[this.selectedIndex()]);
 
@@ -75,7 +72,6 @@ export class Planner {
         this.destination.set(this.withCurrentPosition(saved.destination));
       }
     });
-    // Les points choisis s'affichent sur la carte (A et B), puis le trajet sélectionné
     effect(() => this.mapService.showEndpoints(this.origin(), this.destination()));
     effect(() => {
       const itinerary = this.selected();

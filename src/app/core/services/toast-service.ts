@@ -10,7 +10,6 @@ export interface Toast {
 
 const TOAST_DURATION_MS = 5000;
 
-// Notifications globales affichées par le ToastContainer (erreurs API, confirmations etc.)
 @Service()
 export class ToastService {
   private readonly _toasts = signal<Toast[]>([]);

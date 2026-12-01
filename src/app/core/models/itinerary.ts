@@ -24,7 +24,6 @@ export interface Leg {
   path: LatLon[];
 }
 
-// Option de trajet proposée par le calculateur
 export interface Itinerary {
   start: number;
   end: number;

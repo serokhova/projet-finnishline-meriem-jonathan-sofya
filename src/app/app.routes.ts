@@ -1,8 +1,7 @@
 import { Routes } from '@angular/router';
 import { lineResolver } from './features/lines/line-resolver';
 
-// `title` : début du titre de l'onglet, complété par « — Finnish Line » (AppTitleStrategy).
-// Les pages d'un arrêt ou d'une ligne le remplacent par son nom une fois chargé (PageTitleService).
+// `title` + « — Finnish Line » (AppTitleStrategy) ; pages d'arrêt et de ligne : leur nom (PageTitleService)
 export const routes: Routes = [
   {
     path: '',

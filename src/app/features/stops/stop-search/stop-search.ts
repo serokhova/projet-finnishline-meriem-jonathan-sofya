@@ -40,8 +40,7 @@ export class StopSearch {
     { initialValue: IDLE }
   );
 
-  // Comme un clic sur la carte : la carte va à l'arrêt, le marque d'un repère et ouvre sa popup,
-  // sans attendre le chargement de la page de l'arrêt
+  // Comme un clic sur la carte, sans attendre le chargement de la page de l'arrêt
   showOnMap(stop: Stop): void {
     this.mapService.focusStop(stop);
   }

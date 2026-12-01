@@ -4,8 +4,7 @@ import { catchError, map, of } from 'rxjs';
 import { LineWithPatterns } from '../../core/models/line';
 import { LinesService } from '../../core/services/lines-service';
 
-// Charge la ligne avant d'afficher la page
-// ligne inconnue → page 404, erreur API → retour à la recherche
+// Ligne inconnue → 404 (URL conservée) ; erreur API → retour à la recherche
 export const lineResolver: ResolveFn<LineWithPatterns> = (route) => {
   const router = inject(Router);
 

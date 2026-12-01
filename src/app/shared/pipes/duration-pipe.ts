@@ -1,6 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-// Durée d'un trajet ou d'une étape
 @Pipe({ name: 'duration' })
 export class DurationPipe implements PipeTransform {
   transform(seconds: number | null | undefined): string {

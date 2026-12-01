@@ -1,4 +1,4 @@
-// La clé d'API n'est pas versionnée : elle vient de .env, via le fichier généré par scripts/set-env.mjs
+// Clé non versionnée : .env → scripts/set-env.mjs → env.generated.ts
 import { DIGITRANSIT_SUBSCRIPTION_KEY } from './env.generated';
 
 export const environment = {

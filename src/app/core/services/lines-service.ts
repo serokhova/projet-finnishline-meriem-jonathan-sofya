@@ -17,7 +17,6 @@ const SEARCH_LINES_QUERY = `
   }
 `;
 
-// Itinéraire d'une ligne dans un sens
 const PATTERN_FIELDS = `
   fragment PatternFields on Pattern {
     code
@@ -95,7 +94,6 @@ export class LinesService {
       .pipe(map(({ routes }) => sortByRelevance(routes.map(toLine), name).slice(0, MAX_RESULTS)));
   }
 
-  // Parcours d'un itinéraire
   getPattern(code: string): Observable<LinePattern | null> {
     return this.api
       .query<{ pattern: PatternDto | null }>(PATTERN_QUERY, { code })
@@ -122,7 +120,7 @@ function toLineWithPatterns(dto: LineWithPatternsDto): LineWithPatterns {
   return {
     ...toLine(dto),
     agency: dto.agency?.name,
-    // Les codes HSL se terminent par :01, :02… ; :01 est l'itinéraire principal de chaque sens
+    // :01 est l'itinéraire principal de chaque sens
     patterns: dto.patterns.map(toPattern).sort((a, b) => a.code.localeCompare(b.code)),
   };
 }

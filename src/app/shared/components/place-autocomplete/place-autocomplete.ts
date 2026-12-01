@@ -15,7 +15,6 @@ interface SuggestionsState {
 
 const IDLE: SuggestionsState = { status: 'idle', places: [] };
 
-// Champ de saisie d'un lieu avec suggestions
 @Component({
   selector: 'app-place-autocomplete',
   templateUrl: './place-autocomplete.html',
@@ -29,13 +28,11 @@ export class PlaceAutocomplete {
   readonly inputId = input.required<string>();
   readonly label = input.required<string>();
   readonly placeholder = input('Address, stop or place');
-  // Propose « My position » en tête de liste
   readonly allowCurrentPosition = input(false);
 
-  // Lieu choisi : null tant que l'utilisateur n'a pas sélectionné de suggestion
+  // null tant qu'aucune suggestion n'est choisie
   readonly place = model<Place | null>(null);
 
-  // Texte du champ : suit le lieu choisi mais reste modifiable
   protected readonly text = linkedSignal(() => this.place()?.label ?? '');
   protected readonly open = signal(false);
   protected readonly activeIndex = signal(-1);
@@ -135,7 +132,6 @@ export class PlaceAutocomplete {
   }
 
   private search(text: string): Observable<SuggestionsState> {
-    // Les lieux proches de l'utilisateur remontent en premier
     return this.geocoding.autocomplete(text, this.geo.position() ?? undefined).pipe(
       map((places): SuggestionsState => ({ status: 'done', places })),
       catchError(() => of<SuggestionsState>({ status: 'error', places: [] })),

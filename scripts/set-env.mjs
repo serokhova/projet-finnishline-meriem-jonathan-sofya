@@ -1,15 +1,13 @@
-// Génère src/environments/env.generated.ts à partir du fichier .env (lancé avant npm start / build / test).
-// La clé d'API reste ainsi hors du dépôt : .env et le fichier généré sont ignorés par git.
+// Génère env.generated.ts depuis .env (non versionnés) avant npm start / build / test
 import { writeFileSync } from 'node:fs';
 
 const ENV_FILE = '.env';
 const OUTPUT = 'src/environments/env.generated.ts';
 
 try {
-  // Node ≥ 20.12 : lit .env sans dépendance externe ; les variables déjà définies (ex. CI) sont conservées
   process.loadEnvFile(ENV_FILE);
 } catch {
-  // Pas de .env : on accepte une variable d'environnement définie autrement (CI, shell)
+  // Pas de .env : variable déjà définie (CI, shell)
 }
 
 const key = process.env.DIGITRANSIT_SUBSCRIPTION_KEY?.trim();

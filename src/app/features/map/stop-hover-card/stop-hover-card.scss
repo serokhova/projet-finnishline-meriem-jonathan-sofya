@@ -5,7 +5,7 @@
   transform: translate(-50%, calc(-100% - 18px));
   pointer-events: none;
 
-  // Arrêt près du bord haut de la carte : la carte de survol passe en dessous
+  // Près du bord haut : sous l'arrêt
   &.below {
     transform: translate(-50%, 18px);
   }

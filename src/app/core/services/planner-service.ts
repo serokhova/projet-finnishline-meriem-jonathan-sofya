@@ -69,7 +69,6 @@ const PLAN_QUERY = `
   }
 `;
 
-// Réponses brutes de l'api
 interface LegTimeDto {
   scheduledTime: string;
   estimated: { time: string } | null;
@@ -108,7 +107,6 @@ interface ItineraryDto {
 export class PlannerService {
   private readonly api = inject(DigitransitApi);
 
-  // Options de trajet au départ immédiat, de la plus tôt à la plus tard
   plan(origin: Place, destination: Place): Observable<Itinerary[]> {
     return this.api
       .query<{ planConnection: { edges: { node: ItineraryDto }[] } }>(PLAN_QUERY, {

@@ -31,7 +31,6 @@ export class NearbyStops {
   protected readonly maxLines = MAX_LINES_SHOWN;
   protected readonly maxStops = NEARBY_MAX_STOPS;
 
-  // Nouvelle recherche à chaque changement de position ou de rayon
   protected readonly state = toSignal(
     combineLatest([
       toObservable(this.geo.position).pipe(filter((position) => position !== null)),

@@ -8,7 +8,6 @@ interface GraphQlResponse<T> {
   errors?: { message: string }[];
 }
 
-// Point d'entrée unique vers l'API GraphQL de routage Digitransit (HSL)
 @Service()
 export class DigitransitApi {
   private readonly http = inject(HttpClient);

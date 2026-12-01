@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import L from '../utils/leaflet-vectorgrid';
 import { environment } from '../../../environments/environment';
 import { Stop } from '../../core/models/stop';
+import { Vehicle } from '../../core/models/vehicle';
 import { LatLon } from '../../core/models/lat-lon';
 import { modeColor, modeIcon, modeStopIcon } from '../constants/transport-modes';
 import { HSL_AREA } from '../constants/hsl-area';
@@ -13,31 +14,28 @@ export class MapService implements OnDestroy {
     private apiStopsUrl = 'https://cdn.digitransit.fi/map/v3/hsl/en/stops,stations';
     private map?: L.Map;
 
-    // Position de l'utilisateur, mémorisée pour être redessinée si la carte est recréée
     private userLatLng: L.LatLngTuple | null = null;
     private userMarker?: L.CircleMarker;
 
-    // Départ (A) et arrivée (B) d'un trajet
     private endpoints: { from: LatLon | null; to: LatLon | null } = { from: null, to: null };
     private endpointMarkers: L.Marker[] = [];
 
-    // Tracé affiché (ligne ou trajet)
+    private readonly vehicleMarkers = new Map<string, L.Marker>();
+
     private routeLayer?: L.LayerGroup;
 
-    // Arrêt sélectionné sur la carte
     private readonly _selectedStop = signal<Stop | null>(null);
     readonly selectedStop = this._selectedStop.asReadonly();
 
-    // Arrêts situés exactement au même endroit que l'arrêt cliqué
+    // Autres arrêts au même poteau que l'arrêt cliqué
     private readonly _colocatedStops = signal<Stop[]>([]);
     readonly colocatedStops = this._colocatedStops.asReadonly();
 
-    // Arrêt dont le tableau des départs est affiché
+    // Arrêt de la page affichée : reste marqué quand la popup est fermée
     private readonly pinnedStop = signal<Stop | null>(null);
     private readonly highlightedStop = computed(() => this._selectedStop() ?? this.pinnedStop());
     private highlightMarker?: L.Marker;
 
-    // Arrêt survolé
     private readonly _hoveredStop = signal<{ stop: Stop; colocated: Stop[]; x: number; y: number } | null>(null);
     readonly hoveredStop = this._hoveredStop.asReadonly();
     private hoverTimer?: ReturnType<typeof setTimeout>;
@@ -46,7 +44,6 @@ export class MapService implements OnDestroy {
         effect(() => this.renderHighlight(this.highlightedStop()));
     }
 
-    // Passe d'un arrêt à un autre arrêt du même emplacement
     switchToColocated(stop: Stop): void {
         const current = this._selectedStop();
         this._colocatedStops.update((others) => [
@@ -65,7 +62,6 @@ export class MapService implements OnDestroy {
         this.pinnedStop.set(stop);
     }
 
-    // Centre la carte sur un arrêt
     focusStop(stop: Stop, { zoom = 17, select = true }: { zoom?: number; select?: boolean } = {}): void {
         if (this.map && stop.lat != null && stop.lon != null) {
             this.moveTo([stop.lat, stop.lon], zoom);
@@ -81,7 +77,6 @@ export class MapService implements OnDestroy {
     displayMap(elementId: string, center: L.LatLngExpression = [60.1699, 24.9384], zoom = 13): L.Map {
         this.map?.remove();
 
-        // La carte ne sort pas de la région HSL
         this.map = L.map(elementId, {
             maxBounds: [
                 [HSL_AREA.minLat, HSL_AREA.minLon],
@@ -112,7 +107,6 @@ export class MapService implements OnDestroy {
         return this.map;
     }
 
-    // Affiche le point bleu et centre la carte dessus
     showUserPosition(position: LatLon | null): void {
         this.userLatLng = position ? [position.lat, position.lon] : null;
         this.renderUserPosition();
@@ -121,7 +115,6 @@ export class MapService implements OnDestroy {
         }
     }
 
-    // Dessine le parcours d'une ligne avec ses arrêts et cadre la carte dessus
     showLine(path: LatLon[], stops: Stop[], color: string): void {
         const layer = L.layerGroup();
         L.polyline(
@@ -149,7 +142,6 @@ export class MapService implements OnDestroy {
         this.setRoute(layer, path);
     }
 
-    // Dessine un trajet étape par étape
     showItinerary(legs: { mode: string; path: LatLon[] }[]): void {
         const layer = L.layerGroup();
         for (const leg of legs) {
@@ -164,7 +156,6 @@ export class MapService implements OnDestroy {
         this.setRoute(layer, legs.flatMap((leg) => leg.path));
     }
 
-    // Marqueurs A / B du calculateur d'itinéraire
     showEndpoints(from: LatLon | null, to: LatLon | null): void {
         this.endpoints = { from, to };
         this.renderEndpoints();
@@ -178,6 +169,44 @@ export class MapService implements OnDestroy {
             const bounds = L.latLngBounds(points.map((point): L.LatLngTuple => [point.lat, point.lon]));
             this.map.flyToBounds(bounds, { padding: [50, 50], maxZoom: 16, duration: 0.8 });
         }
+    }
+
+    // Marqueurs réutilisés : seuls position et cap changent à chaque mise à jour
+    showVehicles(vehicles: Vehicle[], mode: string): void {
+        if (!this.map) return;
+        const seen = new Set<string>();
+        for (const vehicle of vehicles) {
+            seen.add(vehicle.id);
+            let marker = this.vehicleMarkers.get(vehicle.id);
+            if (!marker) {
+                marker = L.marker([vehicle.lat, vehicle.lon], {
+                    icon: vehicleIcon(mode),
+                    keyboard: false,
+                    zIndexOffset: 500,
+                })
+                    .bindTooltip('', { direction: 'top', offset: [0, -14] })
+                    .addTo(this.map);
+                marker.getElement()?.style.setProperty('--vehicle-color', modeColor(mode));
+                this.vehicleMarkers.set(vehicle.id, marker);
+            } else {
+                marker.setLatLng([vehicle.lat, vehicle.lon]);
+            }
+            const element = marker.getElement();
+            element?.classList.toggle('vehicle-marker--moving', vehicle.heading != null);
+            element?.style.setProperty('--vehicle-heading', `${vehicle.heading ?? 0}deg`);
+            marker.setTooltipContent(vehicleLabel(vehicle));
+        }
+        for (const [id, marker] of this.vehicleMarkers) {
+            if (!seen.has(id)) {
+                marker.remove();
+                this.vehicleMarkers.delete(id);
+            }
+        }
+    }
+
+    clearVehicles(): void {
+        this.vehicleMarkers.forEach((marker) => marker.remove());
+        this.vehicleMarkers.clear();
     }
 
     clearRoute(): void {
@@ -227,7 +256,6 @@ export class MapService implements OnDestroy {
         this.map = undefined;
     }
 
-    // Remplace le tracé affiché et cadre la carte dessus
     private setRoute(layer: L.LayerGroup, path: LatLon[]): void {
         this.clearRoute();
         this.routeLayer = layer;
@@ -240,7 +268,7 @@ export class MapService implements OnDestroy {
         }
     }
 
-    // Vol animé vers un point
+    // flyTo produit des NaN sur une carte sans taille : placement direct dans ce cas
     private moveTo(center: L.LatLngTuple, zoom: number): void {
         if (!this.map) return;
         if (this.hasSize()) {
@@ -285,12 +313,10 @@ export class MapService implements OnDestroy {
                 `<span class="stop-pin__head">${glyph ? `<img src="${glyph}" alt="">` : ''}</span>` +
                 '<span class="stop-pin__dot"></span>',
             iconSize: [PIN_WIDTH, PIN_HEIGHT],
-            // Le point en bas du repère tombe exactement sur l'arrêt
             iconAnchor: [PIN_WIDTH / 2, PIN_HEIGHT - 5],
         });
         this.highlightMarker = L.marker([stop.lat, stop.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 })
             .addTo(this.map);
-        // Couleur du mode, lue par la feuille de style globale
         this.highlightMarker.getElement()?.style.setProperty('--stop-color', modeColor(stop.type));
     }
 
@@ -309,7 +335,6 @@ export class MapService implements OnDestroy {
         }).addTo(this.map);
     }
 
-    // Couche vectorielle des arrêts (stops) et gares (stations) de Digitransit
     private displayStops(): void {
         if (!this.map) return;
         const stopStyle = (properties: { type?: string; routes?: string }, zoom: number, station: boolean) => {
@@ -366,16 +391,15 @@ function hasLines(properties: { routes?: string }): boolean {
     return !!properties.routes && properties.routes !== '[]';
 }
 
-// Délai avant d'afficher la carte de survol d'un arrêt (évite les apparitions au simple passage de la souris)
+// Évite d'afficher la carte de survol au simple passage de la souris
 const HOVER_DELAY_MS = 300;
-// Doit correspondre au max-width de StopHoverCard
+// = max-width de StopHoverCard
 const HOVER_CARD_MAX_WIDTH = 280;
 
-// Les pictos qui se chevaucheraient
 const PIN_WIDTH = 48;
 const PIN_HEIGHT = 66;
 
-// Zoom à partir duquel chaque type d'arrêt apparaît
+// Zoom minimal par type d'arrêt : en vue d'ensemble, seules les gares et les arrêts principaux
 const STATION_MIN_ZOOM: Record<string, number> = { RAIL: 10, SUBWAY: 10 };
 const STATION_DEFAULT_MIN_ZOOM = 12;
 const STOP_MIN_ZOOM: Record<string, number> = { FERRY: 12, TRAM: 13, BUS: 14, RAIL: 15, SUBWAY: 15 };
@@ -387,14 +411,12 @@ function isShownAt(mode: string | undefined, station: boolean, zoom: number): bo
     return zoom >= minZoom;
 }
 
-// Taille du pictogramme : plus petit en vue d'ensemble, les gares un peu plus grandes que les quais
 function iconSize(zoom: number, station: boolean): number {
     if (zoom >= 15) return station ? 28 : 22;
     if (zoom >= 13) return station ? 24 : 18;
     return station ? 20 : 16;
 }
 
-// Une icône Leaflet par pictogramme et par taille, réutilisée par toutes les tuiles
 const stopIcons = new Map<string, L.Icon>();
 
 function stopIcon(url: string, size: number): L.Icon {
@@ -411,7 +433,22 @@ function withPosition(properties: Stop, latlng: L.LatLng): Stop {
     return { ...properties, lat: latlng.lat, lon: latlng.lng };
 }
 
-// Autres arrêts au même endroit, transmis par le clic / survol des tuiles
 function colocatedFrom(e: { colocated?: Stop[]; latlng: L.LatLng }): Stop[] {
     return (e.colocated ?? []).map((properties) => withPosition(properties, e.latlng));
+}
+
+function vehicleIcon(mode: string): L.DivIcon {
+    const glyph = modeIcon(mode);
+    return L.divIcon({
+        className: 'vehicle-marker',
+        html: `<span class="vehicle-marker__arrow"></span><span class="vehicle-marker__body">${glyph ? `<img src="${glyph}" alt="">` : ''}</span>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+    });
+}
+
+function vehicleLabel(vehicle: Vehicle): string {
+    const minutes = Math.round(vehicle.delaySeconds / 60);
+    const status = minutes > 0 ? `${minutes} min late` : minutes < 0 ? `${-minutes} min early` : 'on time';
+    return `${vehicle.line} · ${status}`;
 }

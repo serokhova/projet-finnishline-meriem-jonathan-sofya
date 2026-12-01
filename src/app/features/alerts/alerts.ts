@@ -30,7 +30,7 @@ export class Alerts {
   protected readonly modeOptions = Object.entries(TRANSPORT_MODE_LABELS) as [TransportMode, string][];
   protected readonly maxStops = MAX_STOPS_SHOWN;
 
-  // Filtres du formulaire
+  // Filtres du formulaire template-driven ([(ngModel)] liés aux signals)
   protected readonly mode = signal<TransportMode | ''>('');
   protected readonly warningsOnly = signal(false);
   protected readonly activeOnly = signal(false);
@@ -100,7 +100,7 @@ function isActive(alert: TrafficAlert, nowS: number): boolean {
 
 const MIN_TEXT_QUERY_LENGTH = 3;
 
-// Recherche par numéro de ligne exact ou par mot du texte / nom d'arrêt
+// Numéro de ligne exact, ou texte / nom d'arrêt (3 caractères min. : « 7 » ne doit pas trouver « 173 »)
 function matches(alert: TrafficAlert, query: string): boolean {
   if (alert.lines.some((line) => line.shortName.toLowerCase() === query)) {
     return true;

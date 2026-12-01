@@ -13,7 +13,6 @@ import { DepartureTimePipe } from '../../shared/pipes/departure-time-pipe';
 import { HelsinkiTimePipe } from '../../shared/pipes/helsinki-time-pipe';
 
 const REFRESH_MS = 30_000;
-// Nombre de prochains départs affichés par arrêt favori
 const DEPARTURES_PER_STOP = 3;
 const MAX_ALERTS_SHOWN = 2;
 
@@ -25,7 +24,6 @@ interface DeparturesState {
 
 const NO_DEPARTURES: DeparturesState = { status: 'ready', byStop: new Map(), updatedAt: 0 };
 
-// Favoris de la session : arrêts avec leurs prochains départs en direct, lignes et arrêts avec leurs perturbations, trajets
 @Component({
   selector: 'app-favorites',
   imports: [NgTemplateOutlet, RouterLink, ModeBadge, DepartureTimePipe, HelsinkiTimePipe],
@@ -40,7 +38,7 @@ export class Favorites {
 
   private readonly stopIds = computed(() => this.favorites.stops.items().map((stop) => stop.gtfsId));
 
-  // Une seule requête pour tous les arrêts favoris, relancée toutes les 30 s et à chaque ajout / retrait
+  // Une requête pour tous les arrêts favoris, toutes les 30 s et à chaque ajout / retrait
   protected readonly departures = toSignal(
     toObservable(this.stopIds).pipe(
       distinctUntilChanged((a, b) => a.join() === b.join()),
@@ -49,7 +47,6 @@ export class Favorites {
     { initialValue: { ...NO_DEPARTURES, status: 'loading' } as DeparturesState }
   );
 
-  // Perturbations chargées une fois
   private readonly alerts = toSignal(this.alertsService.getAlerts().pipe(catchError(() => of<TrafficAlert[]>([]))), {
     initialValue: [],
   });
@@ -73,7 +70,7 @@ export class Favorites {
           catchError(() => of<DeparturesState>({ status: 'error', byStop: new Map(), updatedAt: Date.now() }))
         )
       ),
-      // Échec d'un rafraîchissement : on garde les derniers départs connus
+      // Échec : on garde les derniers départs connus
       scan((previous, next) => (next.status === 'error' && previous.byStop.size ? previous : next)),
       startWith<DeparturesState>({ ...NO_DEPARTURES, status: 'loading' })
     );

@@ -54,9 +54,8 @@ const STOPTIME_FIELDS = `
   }
 `;
 
-// Un identifiant de la carte peut désigner un quai (stop) ou une gare regroupant plusieurs quais (station) :
-// on interroge les deux, un seul répond.
-// `passages` inclut les arrivées : il permet de reconnaître un quai où on ne fait que descendre
+// Un id de la carte est un quai (stop) ou une gare (station) : on demande les deux.
+// `passages` inclut les arrivées, pour reconnaître un quai de descente uniquement.
 const STOP_DEPARTURES_QUERY = `
   query StopDepartures($id: String!, $count: Int!) {
     stop(id: $id) {
@@ -80,8 +79,7 @@ const STOP_DEPARTURES_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
-// Lignes d'un quai ou d'une gare. Une gare (station) n'a pas de lignes propres (`routes` vaut null) :
-// ce sont ses quais (`stops`) qui en ont, on les demande donc aussi.
+// Une gare n'a pas de lignes propres (`routes` = null) : on prend celles de ses quais
 const LINE_FIELDS = `
   fragment LineFields on Stop {
     routes {
@@ -99,7 +97,6 @@ const LINE_FIELDS = `
   }
 `;
 
-// Résumé d'un arrêt pour la popup de la carte
 const STOP_SUMMARY_QUERY = `
   query StopSummary($id: String!, $count: Int!) {
     stop(id: $id) {
@@ -133,7 +130,6 @@ const STOP_SUMMARY_QUERY = `
   ${LINE_FIELDS}
 `;
 
-// Lignes desservant un quai ou une gare
 const STOP_LINES_QUERY = `
   query StopLines($id: String!) {
     stop(id: $id) {
@@ -230,7 +226,6 @@ export interface StopWithDepartures {
 export interface DepartureGroup {
   line: LineSummary;
   headsign: string;
-  // Code de l'itinéraire
   patternCode: string;
   departures: Departure[];
 }
@@ -243,7 +238,6 @@ export interface StopSummary {
   idleLines: LineSummary[];
 }
 
-// Lignes d'un quai, ou des quais d'une gare
 interface LinesDto {
   routes: LineSummary[] | null;
   stops: { routes: LineSummary[] | null }[] | null;
@@ -420,7 +414,6 @@ function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
   };
 }
 
-// Lignes du quai, ou réunion des lignes des quais pour une gare ; sans doublon, triées
 function linesOf(dto: LinesDto | null): LineSummary[] {
   if (!dto) return [];
   const all = dto.routes ?? (dto.stops ?? []).flatMap((stop) => stop.routes ?? []);

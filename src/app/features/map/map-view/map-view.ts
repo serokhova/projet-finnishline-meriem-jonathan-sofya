@@ -19,7 +19,6 @@ export class MapView implements AfterViewInit {
   private readonly pageTitle = inject(PageTitleService);
 
   constructor() {
-    // Arrêt ouvert dans la popup : son nom dans l'onglet, puis retour au titre de la page à la fermeture
     effect(() => {
       const stop = this.mapService.selectedStop();
       this.pageTitle.setMapTitle(stop ? this.pageTitle.forStop(stop) : null);

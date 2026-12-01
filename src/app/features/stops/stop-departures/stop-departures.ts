@@ -53,7 +53,6 @@ export class StopDepartures {
   protected readonly refreshSeconds = REFRESH_MS / 1000;
 
   constructor() {
-    // L'arrêt reste mis en évidence sur la carte tant que son tableau est affiché
     inject(DestroyRef).onDestroy(() => this.mapService.pinStop(null));
   }
 
@@ -78,7 +77,6 @@ export class StopDepartures {
         if (!focusedOnMap && state.data) {
           focusedOnMap = true;
           this.mapService.focusStop(state.data.stop, { select: false });
-          // Onglet : « Kamppi · H1241 — Finnish Line »
           this.pageTitle.setPageTitle(this.pageTitle.forStop(state.data.stop));
         }
       }),

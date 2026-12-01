@@ -3,7 +3,7 @@ import { environment } from '../../../environments/environment';
 
 const DIGITRANSIT_API_HOST = 'https://api.digitransit.fi/';
 
-// Ajoute la clé d'abonnement Digitransit aux seules requêtes vers l'API Digitransit
+// Clé ajoutée uniquement aux requêtes vers api.digitransit.fi
 export const digitransitKeyInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(DIGITRANSIT_API_HOST)) {
     return next(req);

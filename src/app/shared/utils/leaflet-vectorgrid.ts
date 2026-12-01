@@ -1,10 +1,7 @@
 import L from 'leaflet';
 import 'leaflet.vectorgrid';
 
-// Objets sous le pointeur. Plusieurs arrêts peuvent partager exactement le même emplacement
-// (ex. Snellmaninkatu : quai de bus et quai de tram au même poteau) : leurs pictogrammes sont superposés
-// et seul le dernier dessiné est visible. On retient donc celui du dessus (`top`), pour que le clic
-// corresponde à l'icône affichée, et on renvoie les autres arrêts du même point (`colocated`).
+// Arrêts sous le pointeur : celui du dessus (icône visible) et ceux au même point (ex. bus + tram)
 function stopsUnderPointer(tile: any, point: L.Point): { top: any; colocated: unknown[] } | null {
   const hits = Object.values<any>(tile._layers).filter(
     (layer) => layer.options.interactive && layer._containsPoint(point)

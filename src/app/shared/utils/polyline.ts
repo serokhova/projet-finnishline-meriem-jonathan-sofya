@@ -1,6 +1,6 @@
 import { LatLon } from '../../core/models/lat-lon';
 
-// Décode une polyligne encodée renvoyée par Digitransit
+// Polyligne encodée (format Google, précision 1e-5)
 export function decodePolyline(encoded: string): LatLon[] {
   const points: LatLon[] = [];
   let index = 0;

@@ -1,7 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { modeColor, modeIcon, modeLabel } from '../../constants/transport-modes';
 
-// Pastille d'une ligne aux couleurs HSL : pictogramme du mode + numéro de ligne (ex. « 550 », « M1 »)
 @Component({
   selector: 'app-mode-badge',
   templateUrl: './mode-badge.html',

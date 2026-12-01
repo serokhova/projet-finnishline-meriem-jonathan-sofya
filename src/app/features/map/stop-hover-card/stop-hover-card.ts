@@ -16,7 +16,6 @@ interface ModeGroup {
   lines: LineSummary[];
 }
 
-// Carte affichée au survol d'un arrêt : son nom et les lignes qui le desservent, regroupées par mode
 @Component({
   selector: 'app-stop-hover-card',
   templateUrl: './stop-hover-card.html',
@@ -66,7 +65,6 @@ export class StopHoverCard {
   protected readonly hiddenCount = computed(() => Math.max(0, (this.lines()?.length ?? 0) - MAX_LINES_SHOWN));
 }
 
-// Une ligne qui dessert deux arrêts du même emplacement n'apparaît qu'1 fois
 function dedupeLines(lines: LineSummary[]): LineSummary[] {
   return [...new Map(lines.map((line) => [line.gtfsId, line])).values()];
 }

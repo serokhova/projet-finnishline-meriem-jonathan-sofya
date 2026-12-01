@@ -1,5 +1,4 @@
-// Thème de l'application : palette HSL appliquée à Bootstrap.
-// Bootstrap est chargé déjà compilé (angular.json) : on redéfinit ses variables CSS au lieu de recompiler ses sources Sass.
+// Palette HSL : Bootstrap étant chargé compilé, on redéfinit ses variables CSS
 $hsl-blue: #007ac9; // bleu HSL (couleur principale, aussi celle des bus)
 $hsl-blue-hover: #0065a8;
 $hsl-blue-active: #00588f;
@@ -81,7 +80,7 @@ $hsl-blue-rgb: 0, 122, 201;
   }
 }
 
-// Marqueurs A (départ) et B (arrivée) du calculateur d'itinéraire, dessinés par Leaflet hors des composants
+// Marqueurs A / B du calculateur d'itinéraire
 .endpoint-marker {
   display: flex;
   align-items: center;
@@ -95,8 +94,7 @@ $hsl-blue-rgb: 0, 122, 201;
   font-size: 0.85rem;
 }
 
-// Repère de l'arrêt sélectionné sur la carte : pictogramme du mode dans un carré arrondi, pointe,
-// puis point posé sur l'arrêt (couleur du mode passée par --stop-color)
+// Repère de l'arrêt sélectionné (couleur : --stop-color)
 .stop-pin {
   display: flex;
   flex-direction: column;
@@ -105,7 +103,7 @@ $hsl-blue-rgb: 0, 122, 201;
   height: 66px;
 }
 
-// Animation sur le contenu : Leaflet positionne le marqueur lui-même avec transform
+// Animation sur le contenu : Leaflet positionne le marqueur avec transform
 .stop-pin__head,
 .stop-pin__dot {
   animation: stop-pin-drop 0.25s ease-out;
@@ -122,7 +120,6 @@ $hsl-blue-rgb: 0, 122, 201;
   background-color: var(--stop-color, #{$hsl-blue});
   box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
 
-  // Pointe sous le carré
   &::after {
     content: '';
     position: absolute;
@@ -155,4 +152,49 @@ $hsl-blue-rgb: 0, 122, 201;
     opacity: 0;
     transform: translateY(-8px) scale(0.8);
   }
+}
+
+// Véhicule en temps réel ; flèche orientée par --vehicle-heading
+.vehicle-marker {
+  position: relative;
+}
+
+.vehicle-marker__body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background-color: var(--vehicle-color, #{$hsl-blue});
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+
+  img {
+    width: 16px;
+    height: 16px;
+    filter: brightness(0) invert(1);
+  }
+}
+
+.vehicle-marker__arrow {
+  position: absolute;
+  inset: -7px;
+  display: none;
+  transform: rotate(var(--vehicle-heading, 0deg));
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top: 0;
+    border-bottom: 7px solid var(--vehicle-color, #{$hsl-blue});
+  }
+}
+
+.vehicle-marker--moving .vehicle-marker__arrow {
+  display: block;
 }

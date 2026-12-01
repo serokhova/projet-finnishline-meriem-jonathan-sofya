@@ -16,7 +16,6 @@ export interface LinePattern {
   directionId: number;
   headsign: string;
   stops: Stop[];
-  // Tracé du parcours sur la carte
   geometry: LatLon[];
 }
 

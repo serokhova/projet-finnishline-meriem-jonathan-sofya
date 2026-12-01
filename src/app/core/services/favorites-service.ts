@@ -6,7 +6,7 @@ import { Stop } from '../models/stop';
 
 const STORAGE_PREFIX = 'finnish-line.favorites.';
 
-// Liste de favoris d'un type donné, conservée dans le sessionStorage 
+// Liste de favoris d'un type, conservée dans le sessionStorage (pas de compte utilisateur)
 class FavoriteList<T> {
   private readonly _items: WritableSignal<T[]>;
   readonly items: Signal<T[]>;
@@ -44,7 +44,6 @@ class FavoriteList<T> {
   }
 }
 
-// Favoris de la session : arrêts, lignes et trajets
 @Service()
 export class FavoritesService {
   readonly stops = new FavoriteList<Stop>(STORAGE_PREFIX + 'stops', (stop) => stop.gtfsId);
@@ -53,7 +52,7 @@ export class FavoritesService {
 
   readonly isEmpty = computed(() => !this.stops.count() && !this.lines.count() && !this.trips.count());
 
-  // Identifiant stable d'un trajet : coordonnées arrondies (~10 m) du départ et de l'arrivée
+  // Coordonnées arrondies (~10 m) du départ et de l'arrivée
   tripId(origin: Place, destination: Place): string {
     const point = (place: Place) => `${place.lat.toFixed(4)},${place.lon.toFixed(4)}`;
     return `${point(origin)}>${point(destination)}`;
@@ -64,7 +63,7 @@ export class FavoritesService {
   }
 }
 
-// sessionStorage peut être indisponible (navigation privée, stockage bloqué) : l'application fonctionne alors en mémoire
+// sessionStorage peut être indisponible (navigation privée) : repli en mémoire
 function readStorage<T>(key: string): T[] {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) ?? '[]');
@@ -78,6 +77,5 @@ function writeStorage<T>(key: string, items: T[]): void {
   try {
     sessionStorage.setItem(key, JSON.stringify(items));
   } catch {
-    // Stockage indisponible ou plein : les favoris restent en mémoire pour cette page
   }
 }
