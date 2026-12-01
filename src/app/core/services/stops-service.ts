@@ -80,6 +80,25 @@ const STOP_DEPARTURES_QUERY = `
   ${STOPTIME_FIELDS}
 `;
 
+// Lignes d'un quai ou d'une gare. Une gare (station) n'a pas de lignes propres (`routes` vaut null) :
+// ce sont ses quais (`stops`) qui en ont, on les demande donc aussi.
+const LINE_FIELDS = `
+  fragment LineFields on Stop {
+    routes {
+      gtfsId
+      shortName
+      mode
+    }
+    stops {
+      routes {
+        gtfsId
+        shortName
+        mode
+      }
+    }
+  }
+`;
+
 // Résumé d'un arrêt pour la popup de la carte
 const STOP_SUMMARY_QUERY = `
   query StopSummary($id: String!, $count: Int!) {
@@ -93,11 +112,7 @@ const STOP_SUMMARY_QUERY = `
 
   fragment SummaryFields on Stop {
     ...StopFields
-    routes {
-      gtfsId
-      shortName
-      mode
-    }
+    ...LineFields
     stoptimesForPatterns(numberOfDepartures: $count, omitNonPickups: true) {
       pattern {
         code
@@ -115,26 +130,20 @@ const STOP_SUMMARY_QUERY = `
   }
   ${STOP_FIELDS}
   ${STOPTIME_FIELDS}
+  ${LINE_FIELDS}
 `;
 
 // Lignes desservant un quai ou une gare
 const STOP_LINES_QUERY = `
   query StopLines($id: String!) {
     stop(id: $id) {
-      routes {
-        gtfsId
-        shortName
-        mode
-      }
+      ...LineFields
     }
     station(id: $id) {
-      routes {
-        gtfsId
-        shortName
-        mode
-      }
+      ...LineFields
     }
   }
+  ${LINE_FIELDS}
 `;
 
 const STOPS_DEPARTURES_QUERY = `
@@ -234,8 +243,13 @@ export interface StopSummary {
   idleLines: LineSummary[];
 }
 
-interface SummaryDto extends StopDto {
-  routes: LineSummary[];
+// Lignes d'un quai, ou des quais d'une gare
+interface LinesDto {
+  routes: LineSummary[] | null;
+  stops: { routes: LineSummary[] | null }[] | null;
+}
+
+interface SummaryDto extends StopDto, LinesDto {
   stoptimesForPatterns: {
     pattern: { code: string; headsign: string | null; route: LineSummary };
     stoptimes: StoptimeDto[];
@@ -254,12 +268,12 @@ export class StopsService {
     let lines = this.linesCache.get(id);
     if (!lines) {
       lines = this.api
-        .query<{ stop: { routes: LineSummary[] } | null; station: { routes: LineSummary[] } | null }>(
+        .query<{ stop: LinesDto | null; station: LinesDto | null }>(
           STOP_LINES_QUERY,
           { id }
         )
         .pipe(
-          map(({ stop, station }) => sortLines((stop ?? station)?.routes ?? [])),
+          map(({ stop, station }) => linesOf(stop ?? station)),
           catchError(() => {
             this.linesCache.delete(id);
             return of([]);
@@ -397,13 +411,20 @@ function toSummary(dto: SummaryDto, perGroup: number): StopSummary {
     .sort((a, b) => a.departures[0].departureTime - b.departures[0].departureTime);
 
   const running = new Set(upcoming.map((group) => group.line.gtfsId));
-  const lines = sortLines(dto.routes);
+  const lines = linesOf(dto);
   return {
     stop: toStop(dto),
     lines,
     groups: upcoming,
     idleLines: lines.filter((line) => !running.has(line.gtfsId)),
   };
+}
+
+// Lignes du quai, ou réunion des lignes des quais pour une gare ; sans doublon, triées
+function linesOf(dto: LinesDto | null): LineSummary[] {
+  if (!dto) return [];
+  const all = dto.routes ?? (dto.stops ?? []).flatMap((stop) => stop.routes ?? []);
+  return sortLines([...new Map(all.map((line) => [line.gtfsId, line])).values()]);
 }
 
 const LINE_ORDER = new Intl.Collator('en', { numeric: true });
