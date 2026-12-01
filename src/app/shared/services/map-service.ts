@@ -186,7 +186,6 @@ export class MapService implements OnDestroy {
                 })
                     .bindTooltip('', { direction: 'top', offset: [0, -14] })
                     .addTo(this.map);
-                marker.getElement()?.style.setProperty('--vehicle-color', modeColor(mode));
                 this.vehicleMarkers.set(vehicle.id, marker);
             } else {
                 marker.setLatLng([vehicle.lat, vehicle.lon]);

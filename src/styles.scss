@@ -167,7 +167,7 @@ $hsl-blue-rgb: 0, 122, 201;
   justify-content: center;
   border: 2px solid #fff;
   border-radius: 50%;
-  background-color: var(--vehicle-color, #{$hsl-blue});
+  background-color: #000;
   box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
 
   img {
@@ -191,7 +191,7 @@ $hsl-blue-rgb: 0, 122, 201;
     transform: translateX(-50%);
     border: 5px solid transparent;
     border-top: 0;
-    border-bottom: 7px solid var(--vehicle-color, #{$hsl-blue});
+    border-bottom: 7px solid #000;
   }
 }
 
