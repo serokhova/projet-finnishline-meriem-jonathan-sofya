@@ -1,5 +1,8 @@
+// La clé d'API n'est pas versionnée : elle vient de .env, via le fichier généré par scripts/set-env.mjs
+import { DIGITRANSIT_SUBSCRIPTION_KEY } from './env.generated';
+
 export const environment = {
   production: false,
-  digitransitSubscriptionKey: '2aea3fe16bef4404a5d95f0c3e94c933',
+  digitransitSubscriptionKey: DIGITRANSIT_SUBSCRIPTION_KEY,
   digitransitApiUrl: 'https://api.digitransit.fi/routing/v2/hsl/gtfs/v1'
 };

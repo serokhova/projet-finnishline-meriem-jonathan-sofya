@@ -39,6 +39,10 @@ testem.log
 /typings
 __screenshots__/
 
+# Secrets : clé d'API Digitransit (voir .env.example) et fichier généré à partir de .env
+.env
+/src/environments/env.generated.ts
+
 # System files
 .DS_Store
 Thumbs.db
